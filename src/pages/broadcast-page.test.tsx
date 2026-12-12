@@ -51,6 +51,8 @@ describe('BroadcastPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Difusión registrada' })).toBeInTheDocument();
     expect(screen.getByText('m-broadcast-1')).toBeInTheDocument();
+    expect(screen.getByText('Destinatarios')).toBeInTheDocument();
+    expect(screen.getByText('7 usuarios alcanzados')).toBeInTheDocument();
     expect(screen.getByText('Aceptado')).toBeInTheDocument();
     expect(callsTo('POST', '/admin/notifications/broadcast')).toHaveLength(1);
     expect(callsTo('POST', '/admin/notifications/broadcast')[0]?.body).toEqual({
@@ -118,6 +120,7 @@ describe('BroadcastPage', () => {
           idempotencyKey: 'k',
           error: 'Redis caído',
           replayed: true,
+          recipients: 1,
           createdAt: '2026-12-04T10:00:00.000Z',
           updatedAt: '2026-12-04T10:00:00.000Z',
         }),
@@ -129,6 +132,7 @@ describe('BroadcastPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Enviar' }));
     expect(await screen.findByText('Redis caído')).toBeInTheDocument();
     expect(screen.getByText('Repetido (ya existía)')).toBeInTheDocument();
+    expect(screen.getByText('1 usuario alcanzado')).toBeInTheDocument();
     expect(screen.getByText('No disponible')).toBeInTheDocument();
   });
 });

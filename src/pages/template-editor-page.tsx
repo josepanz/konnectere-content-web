@@ -184,7 +184,7 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
             <TabsList>
               <TabsTrigger value="content">{t.editor.tabs.content}</TabsTrigger>
               <TabsTrigger value="variables">{t.editor.tabs.variables}</TabsTrigger>
-              {template ? <TabsTrigger value="preview">{t.editor.tabs.preview}</TabsTrigger> : null}
+              <TabsTrigger value="preview">{t.editor.tabs.preview}</TabsTrigger>
               {template ? <TabsTrigger value="history">{t.editor.tabs.history}</TabsTrigger> : null}
             </TabsList>
 
@@ -322,15 +322,16 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
               />
             </TabsContent>
 
-            {template ? (
-              <TabsContent value="preview" className="pt-4">
-                <TemplatePreviewTab
-                  template={template}
-                  variableKeys={variables.map((v) => v.key)}
-                  dirty={form.formState.isDirty}
-                />
-              </TabsContent>
-            ) : null}
+            <TabsContent value="preview" className="pt-4">
+              <TemplatePreviewTab
+                channel={values.channel as Channel}
+                locale={values.locale}
+                subject={values.subject}
+                bodyHtml={showHtml ? values.bodyHtml : ''}
+                bodyText={values.bodyText}
+                variableKeys={variables.map((v) => v.key)}
+              />
+            </TabsContent>
             {template ? (
               <TabsContent value="history" className="pt-4">
                 <TemplateHistoryTab template={template} />

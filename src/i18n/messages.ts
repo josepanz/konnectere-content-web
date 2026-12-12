@@ -86,7 +86,6 @@ export const es = {
     deleteConfirmDescription: 'Se elimina únicamente esta versión de la plantilla.',
     notFound: 'La plantilla no existe.',
     readOnly: 'Tenés acceso de solo lectura: no podés modificar esta plantilla.',
-    unsaved: 'Hay cambios sin guardar: la vista previa usa la versión activa guardada.',
     errors: {
       subjectRequired: 'El correo requiere asunto.',
       subjectLineBreak: 'El asunto no puede contener saltos de línea.',
@@ -118,11 +117,13 @@ export const es = {
       subject: 'Asunto',
       html: 'HTML (aislado)',
       text: 'Texto',
-      meta: (version: number, locale: string) => `Versión ${version} · ${locale}`,
+      meta: (locale: string) => `Borrador · ${locale}`,
       error: 'No pudimos generar la vista previa.',
       sandboxNote: 'El HTML se muestra en un marco aislado, sin scripts ni acceso a la sesión.',
       frameTitle: 'Vista previa del HTML de la plantilla',
-      notice: 'La vista previa usa la versión activa guardada de la plantilla.',
+      notice:
+        'Vista previa del borrador del editor, incluidos los cambios sin guardar. No se guarda nada.',
+      missingContent: 'Completá el asunto (correo) y el cuerpo antes de previsualizar.',
     },
     history: {
       title: 'Versiones',
@@ -170,8 +171,8 @@ export const es = {
       to: 'Hasta',
       pickDate: 'Elegir fecha',
       source: 'Servicio origen',
-      reference:
-        'Buscar referencia en esta página (id, destinatario, usuario, solicitud, plantilla)',
+      reference: 'Referencia (usuario)',
+      referenceHelp: 'Filtra por el usuario que originó el mensaje (coincidencia exacta).',
       clear: 'Limpiar filtros',
     },
     columns: {
@@ -259,6 +260,9 @@ export const es = {
     result: {
       title: 'Difusión registrada',
       status: 'Estado',
+      recipients: 'Destinatarios',
+      recipientsCount: (count: number) =>
+        count === 1 ? '1 usuario alcanzado' : `${count} usuarios alcanzados`,
       id: 'ID del mensaje',
       provider: 'Proveedor',
       replayed: 'Repetido (ya existía)',
@@ -361,7 +365,6 @@ export const en: Messages = {
     deleteConfirmDescription: 'Only this version of the template is deleted.',
     notFound: 'The template does not exist.',
     readOnly: 'You have read-only access: you cannot modify this template.',
-    unsaved: 'There are unsaved changes: the preview uses the saved active version.',
     errors: {
       subjectRequired: 'Email requires a subject.',
       subjectLineBreak: 'The subject cannot contain line breaks.',
@@ -393,11 +396,12 @@ export const en: Messages = {
       subject: 'Subject',
       html: 'HTML (isolated)',
       text: 'Text',
-      meta: (version: number, locale: string) => `Version ${version} · ${locale}`,
+      meta: (locale: string) => `Draft · ${locale}`,
       error: 'We could not generate the preview.',
       sandboxNote: 'The HTML is shown in an isolated frame, without scripts or session access.',
       frameTitle: 'Template HTML preview',
-      notice: 'The preview uses the saved active version of the template.',
+      notice: 'Preview of the editor draft, including unsaved changes. Nothing is saved.',
+      missingContent: 'Fill in the subject (email) and the body before previewing.',
     },
     history: {
       title: 'Versions',
@@ -445,7 +449,8 @@ export const en: Messages = {
       to: 'To',
       pickDate: 'Pick a date',
       source: 'Source service',
-      reference: 'Search reference in this page (id, recipient, user, request, template)',
+      reference: 'Reference (user)',
+      referenceHelp: 'Filters by the user that originated the message (exact match).',
       clear: 'Clear filters',
     },
     columns: {
@@ -533,6 +538,9 @@ export const en: Messages = {
     result: {
       title: 'Broadcast recorded',
       status: 'Status',
+      recipients: 'Recipients',
+      recipientsCount: (count: number) =>
+        count === 1 ? '1 user reached' : `${count} users reached`,
       id: 'Message ID',
       provider: 'Provider',
       replayed: 'Replayed (already existed)',

@@ -21,8 +21,8 @@ Gracias por aportar. Este proyecto es parte del ecosistema **Konnectere**.
 Un `!` o `BREAKING CHANGE:` en el pie sube la versión mayor. commitlint y husky validan el mensaje.
 
 ```
-feat(templates): agregar filtro por idioma
-fix(ledger): respetar el fin del día en el filtro hasta
+feat(crm): agregar filtro por estado en contactos
+fix(auth): renovar sesión antes de expirar
 ```
 
 ## Correr en local
@@ -34,8 +34,28 @@ pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-Para consumir paquetes `@josepanz/konnectere-*` hace falta un token con `read:packages`. No lo guardes en el repo ni en disco: pasalo por variable de entorno al instalar (el nombre contiene `//`, por eso va con `env`):
-`env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install`.
+Para consumir paquetes `@josepanz/konnectere-*` hace falta un token con `read:packages`. El `.npmrc` del repo sólo
+declara el registry (`@josepanz:registry=https://npm.pkg.github.com`): pnpm 12 ignora `${NODE_AUTH_TOKEN}` en el
+`.npmrc` de proyecto, así que el token va por variable de entorno (nunca a disco):
+
+```bash
+# bash / git-bash (el nombre de la variable contiene `/`: usar env)
+env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
+```
+
+```powershell
+# PowerShell
+${env:npm_config_//npm.pkg.github.com/:_authToken} = (gh auth token)
+pnpm install
+```
+
+En CI el token lo pone `actions/setup-node` (`registry-url` + `scope`) con `NODE_AUTH_TOKEN`.
+
+## Primer release de un paquete nuevo
+
+Si el repo publica a GitHub Packages, el **primer** release crea el paquete. Si `master`, `qa` y `develop` publican a la
+vez, GitHub responde `409` en dos de ellas. Pushear **`master` primero** y, cuando su release termine, `qa` y `develop`.
+El paso de publicación reintenta con backoff exponencial (`scripts/publish-with-retry.mjs`), pero el orden evita el ruido.
 
 ## Antes de abrir el PR
 
@@ -43,3 +63,9 @@ Para consumir paquetes `@josepanz/konnectere-*` hace falta un token con `read:pa
 - Tests nuevos o actualizados para el cambio.
 - Sin secretos ni credenciales en el código.
 - Descripción del PR completa (usar la plantilla).
+
+## Propagación de un MFE al shell
+
+Si el repo es un MFE, escribí `[auto-merge]` o `[mr]` (o `[pr]`) en el título, la descripción del PR o un commit para que la
+versión que publique el merge se instale en el shell; `[skip]` o `[no-install]` lo anula. Sin palabra clave no se toca el
+shell. En producción (`master`) `[auto-merge]` pasa a `[mr]`. Los canales son `beta` (develop), `next` (qa) y `latest` (master).

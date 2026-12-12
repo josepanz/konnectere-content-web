@@ -2,7 +2,7 @@
 include:
   - local: .gitlab/ci/*.yml # extensiones propias del repo (opcional)
 
-stages: [lint, test, build, release]
+stages: [lint, test, build, release, docker, deploy]
 
 default:
   image: node:24-alpine
@@ -13,9 +13,12 @@ variables:
   NPM_CONFIG_STORE_DIR: .pnpm-store
   GIT_DEPTH: '0'
 
+# Sin pipelines duplicados: una rama con MR abierto sólo corre el pipeline del MR.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_COMMIT_BRANCH !~ /^(master|qa|develop)$/
+      when: never
     - if: $CI_COMMIT_BRANCH =~ /^(master|qa|develop)$/
     - if: $CI_COMMIT_BRANCH =~ /^(feature|bugfix|release|hotfix)\//
 
@@ -33,7 +36,14 @@ cache:
 lint:
   extends: .setup
   stage: lint
-  script: [pnpm audit --audit-level=high --prod=false, pnpm lint, pnpm typecheck]
+  script: [pnpm lint, pnpm typecheck]
+
+# Falla ante vulnerabilidades altas o críticas (incluye devDependencies). Un advisory sin fix se ignora de forma
+# justificada: ver SECURITY.md (auditConfig.ignoreGhsas).
+audit:
+  extends: .setup
+  stage: lint
+  script: [pnpm audit --audit-level=high --prod=false]
 
 test:
   extends: .setup
@@ -48,16 +58,17 @@ test:
 build:
   extends: .setup
   stage: build
-  script: [pnpm build, pnpm build:remote, pnpm check:size]
+  script: [pnpm build]
   artifacts:
     expire_in: 1 day
-    paths: [dist/, dist-remote/]
+    paths: [dist/]
 
 release:
   extends: .setup
   stage: release
   image: node:26-alpine
   interruptible: false
+  resource_group: release-$CI_COMMIT_REF_SLUG
   variables:
     GITLAB_TOKEN: $GITLAB_TOKEN
   before_script:
@@ -67,3 +78,56 @@ release:
   script: [pnpm exec semantic-release]
   rules:
     - if: $CI_COMMIT_BRANCH =~ /^(master|qa|develop)$/
+
+docker:
+  stage: docker
+  interruptible: false
+  resource_group: docker-$CI_COMMIT_REF_SLUG
+  image: docker:27
+  services: [docker:27-dind]
+  variables:
+    IMAGE: $CI_REGISTRY_IMAGE
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - |
+      VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)"
+    # Tags por canal (sin tags por nombre de rama): master -> latest, qa -> next, develop -> beta; siempre la versión.
+    - |
+      case "$CI_COMMIT_BRANCH" in
+        master) CHANNEL=latest ;;
+        qa) CHANNEL=next ;;
+        *) CHANNEL=beta ;;
+      esac
+    - docker build -t "$IMAGE:$VERSION" -t "$IMAGE:$CHANNEL" .
+    - docker push --all-tags "$IMAGE"
+  rules:
+    - if: $CI_COMMIT_BRANCH =~ /^(master|qa|develop)$/ && $DOCKER_BUILD == "true"
+  needs: [release]
+
+.deploy:
+  stage: deploy
+  interruptible: false
+  resource_group: deploy-$OVERLAY
+  image: { name: bitnami/kubectl:1.33, entrypoint: [''] }
+  script:
+    - if [ -z "$KUBE_CONFIG_B64" ]; then echo "KUBE_CONFIG_B64 no configurado: se omite el despliegue."; exit 0; fi
+    - mkdir -p ~/.kube && echo "$KUBE_CONFIG_B64" | base64 -d > ~/.kube/config
+    - kubectl apply -k "k8s/overlays/$OVERLAY"
+
+deploy:develop:
+  extends: .deploy
+  variables: { OVERLAY: develop }
+  rules: [{ if: '$CI_COMMIT_BRANCH == "develop" && $DOCKER_BUILD == "true"' }]
+  needs: [docker]
+
+deploy:qa:
+  extends: .deploy
+  variables: { OVERLAY: qa }
+  rules: [{ if: '$CI_COMMIT_BRANCH == "qa" && $DOCKER_BUILD == "true"' }]
+  needs: [docker]
+
+deploy:production:
+  extends: .deploy
+  variables: { OVERLAY: production }
+  rules: [{ if: '$CI_COMMIT_BRANCH == "master" && $DOCKER_BUILD == "true"', when: manual }]
+  needs: [docker]

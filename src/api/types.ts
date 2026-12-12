@@ -55,6 +55,17 @@ export interface PreviewRequest {
   data: Record<string, unknown>;
 }
 
+/** Borrador de plantilla que se renderiza sin persistir (`POST /admin/templates/preview`). */
+export interface DraftPreviewRequest {
+  channel: Channel;
+  locale?: string | undefined;
+  brandId?: string | undefined;
+  subject?: string | undefined;
+  html?: string | undefined;
+  text?: string | undefined;
+  templateData: Record<string, unknown>;
+}
+
 export interface RenderedContent {
   subject?: string;
   html?: string;
@@ -112,6 +123,8 @@ export interface MessageQuery {
   status?: MessageStatus | undefined;
   channel?: Channel | undefined;
   sourceService?: string | undefined;
+  /** Usuario que originó el mensaje (`userReference`); coincidencia exacta en el servidor. */
+  reference?: string | undefined;
   from?: string | undefined;
   to?: string | undefined;
   cursor?: string | undefined;
@@ -139,4 +152,9 @@ export interface MessageResult {
   replayed: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Respuesta de un broadcast: el mensaje del ledger más la cantidad de destinatarios resueltos. */
+export interface BroadcastResult extends MessageResult {
+  recipients: number;
 }

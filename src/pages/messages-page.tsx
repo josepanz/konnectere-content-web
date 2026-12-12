@@ -27,18 +27,6 @@ import { PAGE_SIZE, useCursorPager, useDebouncedValue } from '../lib/use-cursor-
 
 const col = createDataTableColumns<MessageSummary>();
 
-function matchesReference(message: MessageSummary, needle: string): boolean {
-  const q = needle.trim().toLowerCase();
-  if (!q) return true;
-  return [
-    message.id,
-    message.recipient,
-    message.userReference,
-    message.requestId,
-    message.templateKey,
-  ].some((value) => value?.toLowerCase().includes(q));
-}
-
 export function MessagesPage() {
   const t = useT();
   const [channel, setChannel] = useState<Channel | undefined>();
@@ -49,11 +37,13 @@ export function MessagesPage() {
   const [reference, setReference] = useState('');
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const debouncedSource = useDebouncedValue(source);
+  const debouncedReference = useDebouncedValue(reference);
 
   const filters = {
     channel,
     status,
     sourceService: debouncedSource.trim() || undefined,
+    reference: debouncedReference.trim() || undefined,
     from: from ? startOfDay(from).toISOString() : undefined,
     to: to ? endOfDay(to).toISOString() : undefined,
   };
@@ -62,10 +52,7 @@ export function MessagesPage() {
   const query = useLedger({ ...filters, limit: PAGE_SIZE, cursor: pager.cursor });
   const nextCursor = query.data?.nextCursor;
 
-  const rows = useMemo(
-    () => (query.data?.items ?? []).filter((m) => matchesReference(m, reference)),
-    [query.data, reference],
-  );
+  const rows = useMemo(() => query.data?.items ?? [], [query.data]);
 
   const columns = useMemo<DataTableColumn<MessageSummary>[]>(
     () =>
@@ -182,6 +169,19 @@ export function MessagesPage() {
             onChange={(event) => setSource(event.target.value)}
           />
         </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="ledger-reference">{t.ledger.filters.reference}</Label>
+          <Input
+            id="ledger-reference"
+            value={reference}
+            maxLength={128}
+            aria-describedby="ledger-reference-help"
+            onChange={(event) => setReference(event.target.value)}
+          />
+          <span id="ledger-reference-help" className="sr-only">
+            {t.ledger.filters.referenceHelp}
+          </span>
+        </div>
         {hasFilters ? (
           <Button type="button" variant="ghost" onClick={clear}>
             {t.ledger.filters.clear}
@@ -196,10 +196,6 @@ export function MessagesPage() {
         loading={query.isLoading}
         error={query.isError ? t.common.loadError : undefined}
         onRetry={() => void query.refetch()}
-        searchable
-        searchPlaceholder={t.ledger.filters.reference}
-        searchValue={reference}
-        onSearchChange={setReference}
         emptyTitle={t.ledger.emptyTitle}
         emptyDescription={t.ledger.emptyDescription}
         manualPagination
