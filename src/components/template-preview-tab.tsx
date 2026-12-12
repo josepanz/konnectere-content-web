@@ -12,8 +12,8 @@ import {
   Textarea,
 } from '@konnectere/ui';
 import { useId, useState } from 'react';
-import { usePreviewTemplate } from '../api/hooks';
-import type { Template } from '../api/types';
+import { usePreviewDraft } from '../api/hooks';
+import type { Channel } from '../api/types';
 import { useT } from '../i18n/i18n';
 import { problemDetail } from '../lib/problem';
 import { sampleData } from '../lib/placeholders';
@@ -22,10 +22,14 @@ import { HtmlPreview } from './html-preview';
 const DEFAULT_BRAND = '__default__';
 
 export interface TemplatePreviewTabProps {
-  template: Template;
+  channel: Channel;
+  locale: string;
+  /** Contenido actual del editor (borrador, guardado o no). */
+  subject: string;
+  bodyHtml: string;
+  bodyText: string;
   /** Variables detectadas en el contenido actual (para el JSON inicial). */
   variableKeys: readonly string[];
-  dirty: boolean;
 }
 
 /** Parsea el JSON de datos: debe ser un objeto. Devuelve el error ya traducido si no lo es. */
@@ -45,7 +49,32 @@ export function parseTemplateData(
   return { ok: true, data: parsed as Record<string, unknown> };
 }
 
-export function TemplatePreviewTab({ template, variableKeys, dirty }: TemplatePreviewTabProps) {
+/** Arma el borrador a enviar: sólo manda lo que el canal usa (el HTML es exclusivo de correo). */
+export function draftFromEditor({
+  channel,
+  subject,
+  bodyHtml,
+  bodyText,
+}: Pick<TemplatePreviewTabProps, 'channel' | 'subject' | 'bodyHtml' | 'bodyText'>): {
+  subject?: string;
+  html?: string;
+  text?: string;
+} {
+  return {
+    ...(subject.trim() !== '' ? { subject } : {}),
+    ...(channel === 'email' && bodyHtml.trim() !== '' ? { html: bodyHtml } : {}),
+    ...(bodyText.trim() !== '' ? { text: bodyText } : {}),
+  };
+}
+
+export function TemplatePreviewTab({
+  channel,
+  locale,
+  subject,
+  bodyHtml,
+  bodyText,
+  variableKeys,
+}: TemplatePreviewTabProps) {
   const t = useT();
   const { brands } = useTheme();
   const dataId = useId();
@@ -53,7 +82,7 @@ export function TemplatePreviewTab({ template, variableKeys, dirty }: TemplatePr
   const [raw, setRaw] = useState(() => JSON.stringify(sampleData(variableKeys), null, 2));
   const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [parseError, setParseError] = useState<string | undefined>();
-  const preview = usePreviewTemplate();
+  const preview = usePreviewDraft();
   const result = preview.data;
 
   const run = () => {
@@ -62,22 +91,25 @@ export function TemplatePreviewTab({ template, variableKeys, dirty }: TemplatePr
       setParseError(parsed.error);
       return;
     }
+    const draft = draftFromEditor({ channel, subject, bodyHtml, bodyText });
+    if (draft.text === undefined && draft.html === undefined) {
+      setParseError(t.editor.preview.missingContent);
+      return;
+    }
     setParseError(undefined);
     preview.mutate({
-      key: template.key,
-      request: {
-        channel: template.channel,
-        locale: template.locale,
-        data: parsed.data,
-        ...(brand !== DEFAULT_BRAND ? { brandId: brand } : {}),
-      },
+      channel,
+      locale,
+      ...draft,
+      templateData: parsed.data,
+      ...(brand !== DEFAULT_BRAND ? { brandId: brand } : {}),
     });
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert variant={dirty ? 'warning' : 'info'} role="note">
-        <AlertDescription>{dirty ? t.editor.unsaved : t.editor.preview.notice}</AlertDescription>
+      <Alert variant="info" role="note">
+        <AlertDescription>{t.editor.preview.notice}</AlertDescription>
       </Alert>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
@@ -104,7 +136,7 @@ export function TemplatePreviewTab({ template, variableKeys, dirty }: TemplatePr
               </p>
             ) : null}
           </div>
-          {template.channel === 'email' ? (
+          {channel === 'email' ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={brandId}>{t.editor.preview.brand}</Label>
               <Select value={brand} onValueChange={setBrand}>
@@ -139,7 +171,7 @@ export function TemplatePreviewTab({ template, variableKeys, dirty }: TemplatePr
           {result ? (
             <>
               <p className="text-xs text-muted-foreground">
-                {t.editor.preview.meta(result.templateVersion, result.locale)}
+                {t.editor.preview.meta(result.locale)}
               </p>
               {result.subject ? (
                 <div>

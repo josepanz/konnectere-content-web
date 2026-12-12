@@ -35,7 +35,7 @@ env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
   "dependencies": {
     "@konnectere/content-web": "npm:@josepanz/konnectere-content-web@^1.0.0",
     "@konnectere/auth-web": "npm:@josepanz/konnectere-auth-web@^1.0.1",
-    "@konnectere/contracts": "npm:@josepanz/konnectere-contracts@^1.2.0",
+    "@konnectere/contracts": "npm:@josepanz/konnectere-contracts@^1.3.1",
     "@konnectere/ui": "npm:@josepanz/konnectere-ui@^1.0.1",
     "@tanstack/react-query": "^5.0.0",
     "@tanstack/react-table": "^9.3.0",
@@ -75,15 +75,15 @@ El shell importa el manifest en build-time (o el remote de Module Federation, ve
 `id: 'content'`, `basePath: '/content'`, rutas **relativas** a `basePath`, todas privadas (`RequireAuth` +
 `RequirePermission` por ruta; el BFF vuelve a validar cada permiso).
 
-| Ruta (en el shell)       | Permiso requerido            | Qué hace                                                                                                                                                                              |
-| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/content`               | sesión                       | Redirige a la primera sección que el usuario puede ver.                                                                                                                               |
-| `/content/templates`     | `content:templates.read`     | Lista todas las versiones; filtro por canal (servidor) y por idioma.                                                                                                                  |
-| `/content/templates/new` | `content:templates.write`    | Alta de plantilla.                                                                                                                                                                    |
-| `/content/templates/:id` | `content:templates.read`     | Editor con pestañas Contenido, Variables, Vista previa e Historial. Guardar = `PUT`; "Guardar como nueva versión" = `POST`; eliminar con confirmación (esto último sólo con `write`). |
-| `/content/layouts`       | `content:templates.read`     | Layouts por marca (cabecera/pie HTML y colores) con vista previa; crear/editar/eliminar sólo con `content:templates.write`.                                                           |
-| `/content/messages`      | `content:messages.read`      | Ledger con `DataTable` en modo servidor (cursor) y filtros: canal, estado, rango de fechas, servicio origen y búsqueda por referencia. Detalle en `Sheet`.                            |
-| `/content/broadcast`     | `content:notifications.send` | Formulario de difusión (título, cuerpo, severidad, categoría, enlace, destino por permiso o lista de usuarios), confirmación previa y resumen del resultado.                          |
+| Ruta (en el shell)       | Permiso requerido            | Qué hace                                                                                                                                                                                             |
+| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/content`               | sesión                       | Redirige a la primera sección que el usuario puede ver.                                                                                                                                              |
+| `/content/templates`     | `content:templates.read`     | Lista todas las versiones; filtro por canal (servidor) y por idioma.                                                                                                                                 |
+| `/content/templates/new` | `content:templates.write`    | Alta de plantilla.                                                                                                                                                                                   |
+| `/content/templates/:id` | `content:templates.read`     | Editor con pestañas Contenido, Variables, Vista previa (del borrador) e Historial. Guardar = `PUT`; "Guardar como nueva versión" = `POST`; eliminar con confirmación (esto último sólo con `write`). |
+| `/content/layouts`       | `content:templates.read`     | Layouts por marca (cabecera/pie HTML y colores) con vista previa; crear/editar/eliminar sólo con `content:templates.write`.                                                                          |
+| `/content/messages`      | `content:messages.read`      | Ledger con `DataTable` en modo servidor (cursor) y filtros: canal, estado, rango de fechas, servicio origen y referencia (servidor). Detalle en `Sheet`.                                             |
+| `/content/broadcast`     | `content:notifications.send` | Formulario de difusión (título, cuerpo, severidad, categoría, enlace, destino por permiso o lista de usuarios), confirmación previa y resumen del resultado.                                         |
 
 Navegación: grupo "Contenido" (`mail`) con Plantillas (`file-text`), Layouts (`dashboard`), Mensajes (`search`) y
 Difusión (`bell`); cada ítem lleva su `permission`. Las acciones de escritura (crear, guardar, eliminar) no se renderizan
@@ -94,15 +94,18 @@ sin `content:templates.write`; el contenido descifrado de un mensaje AUDIT sólo
 
 - Las plantillas son **versiones**: `GET /admin/templates` devuelve todas; el historial usa `?key=`. `PUT` edita
   `subject`, `bodyHtml`, `bodyText` y `active` de esa versión; clave, canal e idioma son inmutables.
-- `POST /admin/templates/:key/preview` renderiza la versión **activa guardada** (no el borrador): el editor avisa si hay
-  cambios sin guardar. Los valores de `data` deben ser string/number/boolean (el BFF responde 422 si falta una clave).
-- El ledger no ofrece búsqueda por referencia en el servidor: el cuadro de búsqueda filtra **la página cargada** por id,
-  destinatario (enmascarado), usuario, solicitud y plantilla. Los demás filtros viajan al BFF (`channel`, `status`,
-  `sourceService`, `from`, `to`, `cursor`, `limit`).
+- La vista previa del editor usa `POST /admin/templates/preview` (requiere content-bff >= 1.1.0): renderiza el **borrador**
+  del formulario (asunto, HTML, texto y datos de ejemplo) sin persistir nada, también en plantillas nuevas. Los valores de
+  `templateData` deben ser string/number/boolean (el BFF responde 422 si falta una clave). El HTML se sigue mostrando en
+  un iframe `sandbox=""` con `srcdoc`. `POST /admin/templates/:key/preview` (versión activa guardada) queda en el cliente
+  como `templates.preview`.
+- El ledger filtra por referencia en el servidor (`reference`, coincidencia exacta con el usuario que originó el mensaje);
+  también viajan `channel`, `status`, `sourceService`, `from`, `to`, `cursor` y `limit`.
 - El detalle del mensaje no trae línea de tiempo: se muestran "Recibido" (`createdAt`) y "Último estado" (`status`,
   `updatedAt`, `error`).
-- El broadcast responde un `MessageResult` (un mensaje `inbox` del ledger), no una cantidad de destinatarios: el resumen
-  muestra estado, id y proveedor, y enlaza al ledger.
+- El broadcast responde un `BroadcastResult`: el mensaje `inbox` del ledger más `recipients` (usuarios resueltos); el
+  resumen muestra estado, destinatarios, id y proveedor, y enlaza al ledger. Con un BFF anterior a 1.1.0 la fila de
+  destinatarios no se muestra.
 
 ## Seguridad del HTML
 
