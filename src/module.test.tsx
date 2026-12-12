@@ -173,7 +173,9 @@ describe('i18n', () => {
     for (const kind of ['unclosed', 'strayClose', 'invalidKey', 'empty'] as const) {
       expect(en.editor.errors[kind]('x')).toContain('x');
     }
-    expect(en.editor.preview.meta(1, 'en')).toContain('1');
+    expect(en.editor.preview.meta('en')).toContain('en');
+    expect(en.broadcast.result.recipientsCount(1)).toContain('1');
+    expect(es.broadcast.result.recipientsCount(5)).toContain('5');
     expect(en.editor.savedNewVersion(2)).toContain('2');
     expect(en.templates.open('k')).toContain('k');
     expect(en.ledger.open('m')).toContain('m');
@@ -200,6 +202,16 @@ describe('createContentClient', () => {
     expect(mocks.post).toHaveBeenLastCalledWith('/admin/templates/welcome/preview', {
       channel: 'email',
       data: {},
+    });
+    await client.templates.previewDraft({ channel: 'sms', text: 'x', templateData: {} });
+    expect(mocks.post).toHaveBeenLastCalledWith('/admin/templates/preview', {
+      channel: 'sms',
+      text: 'x',
+      templateData: {},
+    });
+    await client.messages.list({ reference: 'user-1' });
+    expect(mocks.get).toHaveBeenLastCalledWith('/admin/messages', {
+      query: { reference: 'user-1' },
     });
     await client.templates.update('t', { bodyText: 'x' });
     expect(mocks.put).toHaveBeenLastCalledWith('/admin/templates/t', { bodyText: 'x' });

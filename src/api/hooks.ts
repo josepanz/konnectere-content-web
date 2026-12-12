@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { getContentClient } from './default-client';
 import type {
   BroadcastInput,
+  DraftPreviewRequest,
   LayoutInput,
   LayoutPatch,
   MessageQuery,
@@ -66,6 +67,14 @@ export function usePreviewTemplate() {
   return useMutation({
     mutationFn: ({ key, request }: { key: string; request: PreviewRequest }) =>
       getContentClient().templates.preview(key, request),
+  });
+}
+
+/** Vista previa del borrador del editor (sin guardar): no persiste nada. */
+export function usePreviewDraft() {
+  return useMutation({
+    mutationFn: (request: DraftPreviewRequest) =>
+      getContentClient().templates.previewDraft(request),
   });
 }
 

@@ -217,6 +217,38 @@ export const handlers = [
     bff.templates = bff.templates.filter((t) => t.id !== params['id']);
     return new HttpResponse(null, { status: 204 });
   }),
+  // Borrador del editor: se renderiza sin persistir (no toca `bff.templates`).
+  http.post(`${BASE}/admin/templates/preview`, async ({ request }) => {
+    const call = await record(request);
+    const body = call.body as {
+      channel: Template['channel'];
+      locale?: string;
+      subject?: string;
+      html?: string;
+      text?: string;
+      templateData: Record<string, unknown>;
+    };
+    if (body.channel === 'email' && !body.subject) {
+      return problem(400, 'Bad Request', { detail: 'email requiere subject' });
+    }
+    if (!body.text && !(body.channel === 'email' && body.html)) {
+      return problem(400, 'Bad Request', { detail: 'el borrador requiere `text`' });
+    }
+    try {
+      const subject = render(body.subject ?? null, body.templateData);
+      const html = render(body.html ?? null, body.templateData);
+      return HttpResponse.json({
+        ...(subject ? { subject } : {}),
+        ...(html ? { html: `<div class="layout">${html}</div>` } : {}),
+        text: render(body.text ?? '', body.templateData),
+        templateKey: '',
+        templateVersion: 0,
+        locale: body.locale ?? 'es',
+      });
+    } catch (error) {
+      return problem(422, 'Unprocessable Entity', { detail: (error as Error).message });
+    }
+  }),
   http.post(`${BASE}/admin/templates/:key/preview`, async ({ request, params }) => {
     const call = await record(request);
     const body = call.body as {
@@ -288,6 +320,7 @@ export const handlers = [
         (!search.get('channel') || m.channel === search.get('channel')) &&
         (!search.get('status') || m.status === search.get('status')) &&
         (!search.get('sourceService') || m.sourceService === search.get('sourceService')) &&
+        (!search.get('reference') || m.userReference === search.get('reference')) &&
         (!from || m.createdAt >= from) &&
         (!to || m.createdAt <= to),
     );
@@ -306,9 +339,11 @@ export const handlers = [
   }),
 
   http.post(`${BASE}/admin/notifications/broadcast`, async ({ request }) => {
-    await record(request);
+    const call = await record(request);
+    const userIds = (call.body as { userIds?: string[] } | undefined)?.userIds;
     return HttpResponse.json(
       {
+        recipients: userIds?.length ?? 7,
         id: 'm-broadcast-1',
         channel: 'inbox',
         status: 'ACCEPTED',

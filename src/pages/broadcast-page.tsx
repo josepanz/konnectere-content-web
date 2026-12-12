@@ -28,7 +28,7 @@ import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 import { useBroadcast } from '../api/hooks';
-import { SEVERITIES, type MessageResult } from '../api/types';
+import { SEVERITIES, type BroadcastResult } from '../api/types';
 import { StatusBadge } from '../components/badges';
 import { useT } from '../i18n/i18n';
 import {
@@ -52,7 +52,7 @@ const DEFAULTS: BroadcastFormValues = {
   audit: false,
 };
 
-function ResultSummary({ result, onReset }: { result: MessageResult; onReset: () => void }) {
+function ResultSummary({ result, onReset }: { result: BroadcastResult; onReset: () => void }) {
   const t = useT();
   return (
     <section
@@ -67,6 +67,12 @@ function ResultSummary({ result, onReset }: { result: MessageResult; onReset: ()
         <dd>
           <StatusBadge status={result.status} />
         </dd>
+        {typeof result.recipients === 'number' ? (
+          <>
+            <dt className="text-muted-foreground">{t.broadcast.result.recipients}</dt>
+            <dd>{t.broadcast.result.recipientsCount(result.recipients)}</dd>
+          </>
+        ) : null}
         <dt className="text-muted-foreground">{t.broadcast.result.id}</dt>
         <dd className="break-all">{result.id}</dd>
         <dt className="text-muted-foreground">{t.broadcast.result.provider}</dt>
@@ -106,7 +112,7 @@ export function BroadcastPage() {
   const broadcast = useBroadcast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState<BroadcastFormValues | undefined>();
-  const [result, setResult] = useState<MessageResult | undefined>();
+  const [result, setResult] = useState<BroadcastResult | undefined>();
   const targetKind = useWatch({ control: form.control, name: 'targetKind' });
 
   // 1) Valida; 2) abre la confirmación; 3) recién al confirmar se envía.

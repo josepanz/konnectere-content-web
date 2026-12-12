@@ -1,13 +1,14 @@
 import { createFetchHttpClient, type HttpClient } from '@konnectere/contracts';
 import type {
   BroadcastInput,
+  BroadcastResult,
+  DraftPreviewRequest,
   Layout,
   LayoutInput,
   LayoutPatch,
   MessageDetail,
   MessagePage,
   MessageQuery,
-  MessageResult,
   PreviewRequest,
   RenderedContent,
   Template,
@@ -27,6 +28,8 @@ export interface ContentClient {
     update(id: string, patch: TemplatePatch): Promise<Template>;
     remove(id: string): Promise<void>;
     preview(key: string, request: PreviewRequest): Promise<RenderedContent>;
+    /** Renderiza un borrador sin persistirlo (mismo escape que el envío real). */
+    previewDraft(request: DraftPreviewRequest): Promise<RenderedContent>;
   };
   layouts: {
     list(): Promise<Layout[]>;
@@ -39,7 +42,7 @@ export interface ContentClient {
     get(id: string): Promise<MessageDetail>;
   };
   notifications: {
-    broadcast(input: BroadcastInput): Promise<MessageResult>;
+    broadcast(input: BroadcastInput): Promise<BroadcastResult>;
   };
 }
 
@@ -78,6 +81,7 @@ export function createContentClient(options: CreateContentClientOptions = {}): C
       },
       preview: (key, request) =>
         http.post<RenderedContent>(`/admin/templates/${id(key)}/preview`, request),
+      previewDraft: (request) => http.post<RenderedContent>('/admin/templates/preview', request),
     },
     layouts: {
       list: () => http.get<Layout[]>('/admin/layouts'),
@@ -92,7 +96,7 @@ export function createContentClient(options: CreateContentClientOptions = {}): C
       get: (messageId) => http.get<MessageDetail>(`/admin/messages/${id(messageId)}`),
     },
     notifications: {
-      broadcast: (input) => http.post<MessageResult>('/admin/notifications/broadcast', input),
+      broadcast: (input) => http.post<BroadcastResult>('/admin/notifications/broadcast', input),
     },
   };
 }

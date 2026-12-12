@@ -86,15 +86,23 @@ describe('MessagesPage - ledger', () => {
     expect(to.getHours()).toBe(23);
   });
 
-  it('busca por referencia dentro de la página cargada', async () => {
+  it('filtra por referencia en el servidor (parámetro reference) con debounce', async () => {
     const user = userEvent.setup();
     renderWithProviders(<MessagesPage />);
     await screen.findByRole('button', { name: 'Ver detalle del mensaje m-1' });
-    await user.type(screen.getByRole('searchbox'), 'req-2');
+    await user.type(screen.getByLabelText('Referencia (usuario)'), 'user-2');
+    await waitFor(() => expect(lastQuery()?.get('reference')).toBe('user-2'));
+    expect(
+      await screen.findByRole('button', { name: 'Ver detalle del mensaje m-2' }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Ver detalle del mensaje m-1' })).toBeNull(),
     );
-    expect(screen.getByRole('button', { name: 'Ver detalle del mensaje m-2' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await waitFor(() => expect(lastQuery()?.get('reference')).toBeNull());
+    expect(
+      await screen.findByRole('button', { name: 'Ver detalle del mensaje m-1' }),
+    ).toBeInTheDocument();
   });
 
   it('pagina por cursor', async () => {
