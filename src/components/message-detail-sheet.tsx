@@ -125,6 +125,66 @@ function ContentSection({ message }: { message: MessageDetail }) {
   );
 }
 
+type DetailQuery = ReturnType<typeof useMessageDetail>;
+
+function DetailBody({ query }: { query: DetailQuery }) {
+  const t = useT();
+  const message = query.data;
+  if (query.isLoading) {
+    return (
+      <div className="flex flex-col gap-2" aria-busy="true">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+  if (query.isError || !message) {
+    return (
+      <ErrorState
+        description={t.ledger.detail.loadError}
+        onRetry={() => void query.refetch()}
+        retryLabel={t.common.retry}
+      />
+    );
+  }
+  return (
+    <>
+      <section aria-labelledby="msg-meta" className="flex flex-col gap-2">
+        <h3 id="msg-meta" className="text-sm font-semibold">
+          {t.ledger.detail.metadata}
+        </h3>
+        <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
+          <Row label={t.ledger.detail.id}>{message.id}</Row>
+          <Row label={t.ledger.detail.channel}>
+            <ChannelBadge channel={message.channel} />
+          </Row>
+          <Row label={t.ledger.detail.provider}>{message.provider ?? '—'}</Row>
+          <Row label={t.ledger.detail.source}>{message.sourceService}</Row>
+          <Row label={t.ledger.detail.userReference}>{message.userReference ?? '—'}</Row>
+          <Row label={t.ledger.detail.requestId}>{message.requestId ?? '—'}</Row>
+          <Row label={t.ledger.detail.recipient}>{message.recipient ?? '—'}</Row>
+          <Row label={t.ledger.detail.template}>{message.templateKey ?? '—'}</Row>
+          <Row label={t.ledger.detail.policy}>{message.contentPolicy}</Row>
+          <Row label={t.ledger.detail.expires}>{formatDateTime(message.contentExpiresAt)}</Row>
+          {message.error ? <Row label={t.ledger.detail.error}>{message.error}</Row> : null}
+        </dl>
+      </section>
+      <section aria-labelledby="msg-timeline" className="flex flex-col gap-2">
+        <h3 id="msg-timeline" className="text-sm font-semibold">
+          {t.ledger.detail.timeline}
+        </h3>
+        <Timeline message={message} />
+      </section>
+      <section aria-labelledby="msg-content" className="flex flex-col gap-2">
+        <h3 id="msg-content" className="text-sm font-semibold">
+          {t.ledger.detail.content}
+        </h3>
+        <ContentSection message={message} />
+      </section>
+    </>
+  );
+}
+
 export interface MessageDetailSheetProps {
   messageId: string | undefined;
   onClose: () => void;
@@ -134,7 +194,6 @@ export interface MessageDetailSheetProps {
 export function MessageDetailSheet({ messageId, onClose }: MessageDetailSheetProps) {
   const t = useT();
   const query = useMessageDetail(messageId);
-  const message = query.data;
   return (
     <Sheet open={messageId !== undefined} onOpenChange={(open) => (open ? undefined : onClose())}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
@@ -143,55 +202,7 @@ export function MessageDetailSheet({ messageId, onClose }: MessageDetailSheetPro
           <SheetDescription>{t.ledger.detail.description}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-6 px-4 pb-6">
-          {query.isLoading ? (
-            <div className="flex flex-col gap-2" aria-busy="true">
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          ) : query.isError || !message ? (
-            <ErrorState
-              description={t.ledger.detail.loadError}
-              onRetry={() => void query.refetch()}
-              retryLabel={t.common.retry}
-            />
-          ) : (
-            <>
-              <section aria-labelledby="msg-meta" className="flex flex-col gap-2">
-                <h3 id="msg-meta" className="text-sm font-semibold">
-                  {t.ledger.detail.metadata}
-                </h3>
-                <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
-                  <Row label={t.ledger.detail.id}>{message.id}</Row>
-                  <Row label={t.ledger.detail.channel}>
-                    <ChannelBadge channel={message.channel} />
-                  </Row>
-                  <Row label={t.ledger.detail.provider}>{message.provider ?? '—'}</Row>
-                  <Row label={t.ledger.detail.source}>{message.sourceService}</Row>
-                  <Row label={t.ledger.detail.userReference}>{message.userReference ?? '—'}</Row>
-                  <Row label={t.ledger.detail.requestId}>{message.requestId ?? '—'}</Row>
-                  <Row label={t.ledger.detail.recipient}>{message.recipient ?? '—'}</Row>
-                  <Row label={t.ledger.detail.template}>{message.templateKey ?? '—'}</Row>
-                  <Row label={t.ledger.detail.policy}>{message.contentPolicy}</Row>
-                  <Row label={t.ledger.detail.expires}>
-                    {formatDateTime(message.contentExpiresAt)}
-                  </Row>
-                  {message.error ? <Row label={t.ledger.detail.error}>{message.error}</Row> : null}
-                </dl>
-              </section>
-              <section aria-labelledby="msg-timeline" className="flex flex-col gap-2">
-                <h3 id="msg-timeline" className="text-sm font-semibold">
-                  {t.ledger.detail.timeline}
-                </h3>
-                <Timeline message={message} />
-              </section>
-              <section aria-labelledby="msg-content" className="flex flex-col gap-2">
-                <h3 id="msg-content" className="text-sm font-semibold">
-                  {t.ledger.detail.content}
-                </h3>
-                <ContentSection message={message} />
-              </section>
-            </>
-          )}
+          <DetailBody query={query} />
         </div>
       </SheetContent>
     </Sheet>
