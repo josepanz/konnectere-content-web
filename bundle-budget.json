@@ -1,0 +1,6 @@
+{
+  "dist/index.js (entry)": 3,
+  "dist js (total, sin deps)": 45,
+  "dist-remote/remoteEntry.js": 9,
+  "dist-remote js (total)": 350
+}
