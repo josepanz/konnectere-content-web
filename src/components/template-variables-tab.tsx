@@ -13,12 +13,11 @@ export interface TemplateVariablesTabProps {
 export function TemplateVariablesTab({ subject, bodyHtml, bodyText }: TemplateVariablesTabProps) {
   const t = useT();
   const { variables, issues } = collectVariables({ subject, bodyHtml, bodyText });
-  const fieldLabel = (field: string): string =>
-    field === 'subject'
-      ? t.editor.variables.fields.subject
-      : field === 'bodyHtml'
-        ? t.editor.variables.fields.bodyHtml
-        : t.editor.variables.fields.bodyText;
+  const fieldLabel = (field: string): string => {
+    if (field === 'subject') return t.editor.variables.fields.subject;
+    if (field === 'bodyHtml') return t.editor.variables.fields.bodyHtml;
+    return t.editor.variables.fields.bodyText;
+  };
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t.editor.variables.description}</p>

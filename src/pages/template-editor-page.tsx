@@ -7,33 +7,20 @@ import {
   ConfirmDialog,
   ErrorState,
   Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
   PageHeader,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Spinner,
-  Switch,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  Textarea,
   toast,
 } from '@konnectere/ui';
 import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 import { useCreateTemplate, useDeleteTemplate, useTemplate, useUpdateTemplate } from '../api/hooks';
-import { CHANNELS, type Channel, type Template } from '../api/types';
+import { type Channel, type Template } from '../api/types';
+import { ContentFields, IdentityFields } from '../components/template-content-fields';
 import { TemplateHistoryTab } from '../components/template-history-tab';
 import { TemplatePreviewTab } from '../components/template-preview-tab';
 import { TemplateVariablesTab } from '../components/template-variables-tab';
@@ -56,18 +43,18 @@ function toFormValues(template: Template | undefined): TemplateFormValues {
   };
 }
 
-const mono = 'min-h-48 font-mono text-xs';
+const contentOf = (v: TemplateFormValues) => ({
+  subject: v.channel === 'email' || v.subject.trim() !== '' ? v.subject : null,
+  bodyHtml: v.channel === 'email' && v.bodyHtml.trim() !== '' ? v.bodyHtml : null,
+  bodyText: v.bodyText,
+  active: v.active,
+});
 
-interface TemplateEditorProps {
-  template?: Template | undefined;
-}
-
-export function TemplateEditor({ template }: TemplateEditorProps) {
+/** Formulario y acciones (guardar, nueva versión, borrar) del editor de plantillas. */
+function useTemplateEditor(template: Template | undefined) {
   const t = useT();
   const navigate = useNavigate();
-  const canWrite = usePermission(PERM.templatesWrite);
   const isNew = template === undefined;
-  const readOnly = !canWrite;
   const schema = useMemo(() => templateFormSchema(t), [t]);
   const form = useForm<TemplateFormValues>({
     resolver: zodResolver(schema),
@@ -77,41 +64,26 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
   const create = useCreateTemplate();
   const update = useUpdateTemplate();
   const remove = useDeleteTemplate();
-  // useWatch tipa los valores como parciales; el formulario siempre arranca con todos los campos (defaultValues).
-  const values = useWatch({ control: form.control }) as TemplateFormValues;
-  const { variables } = collectVariables({
-    subject: values.subject,
-    bodyHtml: values.bodyHtml,
-    bodyText: values.bodyText,
-  });
-  const showHtml = values.channel === 'email';
-
-  const content = (v: TemplateFormValues) => ({
-    subject: v.channel === 'email' || v.subject.trim() !== '' ? v.subject : null,
-    bodyHtml: v.channel === 'email' && v.bodyHtml.trim() !== '' ? v.bodyHtml : null,
-    bodyText: v.bodyText,
-    active: v.active,
-  });
 
   const fail = (error: unknown) =>
     form.setError('root', { message: problemDetail(error) ?? t.common.unexpectedError });
 
   const onSave = form.handleSubmit(async (v) => {
     try {
-      if (isNew) {
-        const created = await create.mutateAsync({
-          key: v.key,
-          channel: v.channel as Channel,
-          locale: v.locale,
-          ...content(v),
-        });
-        toast.success(t.editor.created);
-        void navigate(contentPaths.template(created.id), { replace: true });
-      } else {
-        await update.mutateAsync({ id: template.id, patch: content(v) });
+      if (template) {
+        await update.mutateAsync({ id: template.id, patch: contentOf(v) });
         form.reset(v);
         toast.success(t.editor.saved);
+        return;
       }
+      const created = await create.mutateAsync({
+        key: v.key,
+        channel: v.channel as Channel,
+        locale: v.locale,
+        ...contentOf(v),
+      });
+      toast.success(t.editor.created);
+      void navigate(contentPaths.template(created.id), { replace: true });
     } catch (error) {
       fail(error);
     }
@@ -124,7 +96,7 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
         key: template.key,
         channel: template.channel,
         locale: template.locale,
-        ...content(v),
+        ...contentOf(v),
       });
       toast.success(t.editor.savedNewVersion(created.version));
       void navigate(contentPaths.template(created.id));
@@ -144,7 +116,89 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
     }
   };
 
-  const busy = create.isPending || update.isPending;
+  return {
+    form,
+    isNew,
+    onSave,
+    onSaveNewVersion,
+    onDelete,
+    busy: create.isPending || update.isPending,
+  };
+}
+
+function DeleteTemplateAction({ onConfirm }: { onConfirm: () => Promise<void> }) {
+  const t = useT();
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button type="button" variant="destructive" size="sm">
+          {t.common.delete}
+        </Button>
+      }
+      title={t.editor.deleteConfirmTitle}
+      description={t.editor.deleteConfirmDescription}
+      confirmLabel={t.common.delete}
+      cancelLabel={t.common.cancel}
+      tone="destructive"
+      onConfirm={onConfirm}
+    />
+  );
+}
+
+function RootError({ message }: { message: string | undefined }) {
+  if (!message) return null;
+  return (
+    <Alert variant="destructive" role="alert">
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
+}
+
+interface EditorActionsProps {
+  isNew: boolean;
+  busy: boolean;
+  /** Presente sólo al editar una plantilla existente. */
+  onSaveNewVersion: ((event?: React.BaseSyntheticEvent) => Promise<void>) | undefined;
+}
+
+function EditorActions({ isNew, busy, onSaveNewVersion }: EditorActionsProps) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" loading={busy}>
+        {isNew ? t.editor.createTemplate : t.editor.saveChanges}
+      </Button>
+      {onSaveNewVersion ? (
+        <Button
+          type="button"
+          variant="outline"
+          loading={busy}
+          onClick={(event) => void onSaveNewVersion(event)}
+        >
+          {t.editor.saveNewVersion}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+interface TemplateEditorProps {
+  template?: Template | undefined;
+}
+
+export function TemplateEditor({ template }: TemplateEditorProps) {
+  const t = useT();
+  const canWrite = usePermission(PERM.templatesWrite);
+  const readOnly = !canWrite;
+  const { form, isNew, onSave, onSaveNewVersion, onDelete, busy } = useTemplateEditor(template);
+  // useWatch tipa los valores como parciales; el formulario siempre arranca con todos los campos (defaultValues).
+  const values = useWatch({ control: form.control }) as TemplateFormValues;
+  const { variables } = collectVariables({
+    subject: values.subject,
+    bodyHtml: values.bodyHtml,
+    bodyText: values.bodyText,
+  });
+  const showHtml = values.channel === 'email';
   const rootError = form.formState.errors.root?.message;
 
   return (
@@ -155,23 +209,7 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
           { label: t.templates.title, href: contentPaths.templates },
           { label: template ? template.key : t.editor.newTitle },
         ]}
-        actions={
-          canWrite && template ? (
-            <ConfirmDialog
-              trigger={
-                <Button type="button" variant="destructive" size="sm">
-                  {t.common.delete}
-                </Button>
-              }
-              title={t.editor.deleteConfirmTitle}
-              description={t.editor.deleteConfirmDescription}
-              confirmLabel={t.common.delete}
-              cancelLabel={t.common.cancel}
-              tone="destructive"
-              onConfirm={onDelete}
-            />
-          ) : undefined
-        }
+        actions={canWrite && template ? <DeleteTemplateAction onConfirm={onDelete} /> : undefined}
       />
       {readOnly ? (
         <Alert variant="info" role="note">
@@ -189,129 +227,8 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
             </TabsList>
 
             <TabsContent value="content" className="flex flex-col gap-4 pt-4">
-              <div className="grid gap-4 md:grid-cols-3">
-                <FormField
-                  control={form.control}
-                  name="key"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.editor.key}</FormLabel>
-                      <FormControl>
-                        <Input {...field} disabled={!isNew} autoComplete="off" />
-                      </FormControl>
-                      <FormDescription>{t.editor.keyHelp}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="channel"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.editor.channel}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange} disabled={!isNew}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {CHANNELS.map((channel) => (
-                            <SelectItem key={channel} value={channel}>
-                              {t.channels[channel]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="locale"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.editor.locale}</FormLabel>
-                      <FormControl>
-                        <Input {...field} disabled={!isNew} autoComplete="off" />
-                      </FormControl>
-                      <FormDescription>{t.editor.localeHelp}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                control={form.control}
-                name="subject"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t.editor.subject}</FormLabel>
-                    <FormControl>
-                      <Input {...field} readOnly={readOnly} autoComplete="off" />
-                    </FormControl>
-                    <FormDescription>{t.editor.subjectHelp}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {showHtml ? (
-                <FormField
-                  control={form.control}
-                  name="bodyHtml"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.editor.bodyHtml}</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          readOnly={readOnly}
-                          spellCheck={false}
-                          className={mono}
-                        />
-                      </FormControl>
-                      <FormDescription>{t.editor.bodyHtmlHelp}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ) : null}
-              <FormField
-                control={form.control}
-                name="bodyText"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t.editor.bodyText}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        readOnly={readOnly}
-                        spellCheck={false}
-                        className={mono}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="active"
-                render={({ field }) => (
-                  <FormItem className="flex items-center gap-3">
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        disabled={readOnly}
-                      />
-                    </FormControl>
-                    <FormLabel>{t.editor.active}</FormLabel>
-                  </FormItem>
-                )}
-              />
+              <IdentityFields form={form} isNew={isNew} />
+              <ContentFields form={form} readOnly={readOnly} showHtml={showHtml} />
             </TabsContent>
 
             <TabsContent value="variables" className="pt-4">
@@ -339,28 +256,14 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
             ) : null}
           </Tabs>
 
-          {rootError ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription>{rootError}</AlertDescription>
-            </Alert>
-          ) : null}
+          <RootError message={rootError} />
 
           {canWrite ? (
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" loading={busy}>
-                {isNew ? t.editor.createTemplate : t.editor.saveChanges}
-              </Button>
-              {template ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  loading={busy}
-                  onClick={(event) => void onSaveNewVersion(event)}
-                >
-                  {t.editor.saveNewVersion}
-                </Button>
-              ) : null}
-            </div>
+            <EditorActions
+              isNew={isNew}
+              busy={busy}
+              onSaveNewVersion={template ? onSaveNewVersion : undefined}
+            />
           ) : null}
         </form>
       </Form>
