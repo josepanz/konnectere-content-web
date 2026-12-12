@@ -1,0 +1,96 @@
+import { defineModule, type KonnectereModule } from '@konnectere/contracts';
+import { setModuleHttp } from './api/default-client';
+import { guarded } from './components/section-guard';
+import { messagesFor, setLocale } from './i18n/i18n';
+import { CONTENT_BASE_PATH, contentPaths } from './lib/paths';
+import { ALL_PERMISSIONS, PERM } from './lib/permissions';
+import { BroadcastPage } from './pages/broadcast-page';
+import { ContentHome } from './pages/content-home';
+import { LayoutsPage } from './pages/layouts-page';
+import { MessagesPage } from './pages/messages-page';
+import { NewTemplatePage, TemplateEditorPage } from './pages/template-editor-page';
+import { TemplatesPage } from './pages/templates-page';
+import { RequireAuth } from '@konnectere/auth-web';
+
+const t = messagesFor('es');
+
+/**
+ * Manifest `KonnectereModule` del MFE de contenido (plantillas, layouts, mensajes y difusión).
+ * Rutas relativas a `basePath` (`/content`): índice (redirige a la primera sección permitida), `templates`,
+ * `templates/new`, `templates/:id`, `layouts`, `messages` y `broadcast`.
+ * Requiere `SessionProvider` (de `@konnectere/auth-web`) y `QueryClientProvider` en el host.
+ */
+export const contentModule: KonnectereModule = defineModule({
+  id: 'content',
+  displayName: 'Contenido',
+  version: __CONTENT_WEB_VERSION__,
+  basePath: CONTENT_BASE_PATH,
+  permissions: ALL_PERMISSIONS,
+  navigation: [
+    {
+      id: 'content',
+      label: t.nav.content,
+      path: contentPaths.templates,
+      icon: 'mail',
+      order: 300,
+      children: [
+        {
+          id: 'content-templates',
+          label: t.nav.templates,
+          path: contentPaths.templates,
+          icon: 'file-text',
+          order: 1,
+          permission: PERM.templatesRead,
+        },
+        {
+          id: 'content-layouts',
+          label: t.nav.layouts,
+          path: contentPaths.layouts,
+          icon: 'dashboard',
+          order: 2,
+          permission: PERM.templatesRead,
+        },
+        {
+          id: 'content-messages',
+          label: t.nav.messages,
+          path: contentPaths.messages,
+          icon: 'search',
+          order: 3,
+          permission: PERM.messagesRead,
+        },
+        {
+          id: 'content-broadcast',
+          label: t.nav.broadcast,
+          path: contentPaths.broadcast,
+          icon: 'bell',
+          order: 4,
+          permission: PERM.notificationsSend,
+        },
+      ],
+    },
+  ],
+  routes: {
+    private: [
+      {
+        index: true,
+        element: (
+          <RequireAuth>
+            <ContentHome />
+          </RequireAuth>
+        ),
+      },
+      { path: 'templates', element: guarded(PERM.templatesRead, <TemplatesPage />) },
+      { path: 'templates/new', element: guarded(PERM.templatesWrite, <NewTemplatePage />) },
+      { path: 'templates/:id', element: guarded(PERM.templatesRead, <TemplateEditorPage />) },
+      { path: 'layouts', element: guarded(PERM.templatesRead, <LayoutsPage />) },
+      { path: 'messages', element: guarded(PERM.messagesRead, <MessagesPage />) },
+      { path: 'broadcast', element: guarded(PERM.notificationsSend, <BroadcastPage />) },
+    ],
+  },
+  init(ctx) {
+    setModuleHttp(ctx.http);
+    setLocale(ctx.i18n?.locale);
+  },
+});
+
+export default contentModule;
