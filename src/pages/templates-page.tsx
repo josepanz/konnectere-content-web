@@ -20,21 +20,8 @@ import { PERM } from '../lib/permissions';
 
 const col = createDataTableColumns<Template>();
 
-export function TemplatesPage() {
+function useTemplateColumns() {
   const t = useT();
-  const canWrite = usePermission(PERM.templatesWrite);
-  const [channel, setChannel] = useState<Channel | undefined>();
-  const [locale, setLocale] = useState<string | undefined>();
-  const query = useTemplates({ channel });
-
-  const all = useMemo(() => query.data ?? [], [query.data]);
-  const locales = useMemo(() => [...new Set(all.map((tpl) => tpl.locale))].sort(), [all]);
-  const activeLocale = locale && locales.includes(locale) ? locale : undefined;
-  const rows = useMemo(
-    () => (activeLocale ? all.filter((tpl) => tpl.locale === activeLocale) : all),
-    [all, activeLocale],
-  );
-
   const columns = useMemo<DataTableColumn<Template>[]>(
     () =>
       col.columns([
@@ -83,6 +70,26 @@ export function TemplatesPage() {
       ]),
     [t],
   );
+
+  return columns;
+}
+
+export function TemplatesPage() {
+  const t = useT();
+  const canWrite = usePermission(PERM.templatesWrite);
+  const [channel, setChannel] = useState<Channel | undefined>();
+  const [locale, setLocale] = useState<string | undefined>();
+  const query = useTemplates({ channel });
+
+  const all = useMemo(() => query.data ?? [], [query.data]);
+  const locales = useMemo(() => [...new Set(all.map((tpl) => tpl.locale))].sort(), [all]);
+  const activeLocale = locale && locales.includes(locale) ? locale : undefined;
+  const rows = useMemo(
+    () => (activeLocale ? all.filter((tpl) => tpl.locale === activeLocale) : all),
+    [all, activeLocale],
+  );
+
+  const columns = useTemplateColumns();
 
   return (
     <div className="flex flex-col gap-4 p-6">

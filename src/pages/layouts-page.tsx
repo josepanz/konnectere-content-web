@@ -29,19 +29,40 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
-export function LayoutsPage() {
+function DeleteLayoutButton({ layout }: { layout: Layout }) {
   const t = useT();
-  const canWrite = usePermission(PERM.templatesWrite);
-  const query = useLayouts();
   const remove = useDeleteLayout();
-  const [editing, setEditing] = useState<Layout | undefined>();
-  const [open, setOpen] = useState(false);
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`${t.common.delete} ${layout.brandId}`}
+        >
+          {t.common.delete}
+        </Button>
+      }
+      title={t.layouts.deleteConfirmTitle}
+      description={t.layouts.deleteConfirmDescription}
+      confirmLabel={t.common.delete}
+      cancelLabel={t.common.cancel}
+      tone="destructive"
+      onConfirm={async () => {
+        try {
+          await remove.mutateAsync(layout.id);
+          toast.success(t.layouts.deleted);
+        } catch (error) {
+          toast.error(problemDetail(error) ?? t.common.unexpectedError);
+        }
+      }}
+    />
+  );
+}
 
-  const openEditor = (layout?: Layout) => {
-    setEditing(layout);
-    setOpen(true);
-  };
-
+function useLayoutColumns(canWrite: boolean, onEdit: (layout: Layout) => void) {
+  const t = useT();
   const columns = useMemo<DataTableColumn<Layout>[]>(
     () =>
       col.columns([
@@ -52,10 +73,7 @@ export function LayoutsPage() {
             <button
               type="button"
               className="font-medium text-primary hover:underline"
-              onClick={() => {
-                setEditing(row.original);
-                setOpen(true);
-              }}
+              onClick={() => onEdit(row.original)}
             >
               {row.original.brandId}
             </button>
@@ -88,37 +106,30 @@ export function LayoutsPage() {
           cell: ({ row }) =>
             canWrite ? (
               <div className="flex justify-end">
-                <ConfirmDialog
-                  trigger={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`${t.common.delete} ${row.original.brandId}`}
-                    >
-                      {t.common.delete}
-                    </Button>
-                  }
-                  title={t.layouts.deleteConfirmTitle}
-                  description={t.layouts.deleteConfirmDescription}
-                  confirmLabel={t.common.delete}
-                  cancelLabel={t.common.cancel}
-                  tone="destructive"
-                  onConfirm={async () => {
-                    try {
-                      await remove.mutateAsync(row.original.id);
-                      toast.success(t.layouts.deleted);
-                    } catch (error) {
-                      toast.error(problemDetail(error) ?? t.common.unexpectedError);
-                    }
-                  }}
-                />
+                <DeleteLayoutButton layout={row.original} />
               </div>
             ) : null,
         }),
       ]),
-    [t, canWrite, remove],
+    [t, canWrite, onEdit],
   );
+
+  return columns;
+}
+
+export function LayoutsPage() {
+  const t = useT();
+  const canWrite = usePermission(PERM.templatesWrite);
+  const query = useLayouts();
+  const [editing, setEditing] = useState<Layout | undefined>();
+  const [open, setOpen] = useState(false);
+
+  const openEditor = (layout?: Layout) => {
+    setEditing(layout);
+    setOpen(true);
+  };
+
+  const columns = useLayoutColumns(canWrite, openEditor);
 
   return (
     <div className="flex flex-col gap-4 p-6">

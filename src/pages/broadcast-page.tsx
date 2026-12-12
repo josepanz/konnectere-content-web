@@ -6,31 +6,17 @@ import {
   Button,
   ConfirmDialog,
   Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
   PageHeader,
-  RadioGroup,
-  RadioGroupItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-  Textarea,
 } from '@konnectere/ui';
 import { useMemo, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { useBroadcast } from '../api/hooks';
-import { SEVERITIES, type BroadcastResult } from '../api/types';
+import { type BroadcastResult } from '../api/types';
 import { StatusBadge } from '../components/badges';
+import { MessageFields, TargetFields } from '../components/broadcast-form-fields';
 import { useT } from '../i18n/i18n';
+import type { Messages } from '../i18n/messages';
 import {
   broadcastFormSchema,
   parseUserIds,
@@ -102,6 +88,43 @@ function ResultSummary({ result, onReset }: { result: BroadcastResult; onReset: 
   );
 }
 
+function describeTarget(pending: BroadcastFormValues | undefined, t: Messages): string | undefined {
+  if (!pending) return undefined;
+  return pending.targetKind === 'permission'
+    ? t.broadcast.confirm.toPermission(pending.permission)
+    : t.broadcast.confirm.toUsers(parseUserIds(pending.userIds).length);
+}
+
+interface ConfirmSendProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  pending: BroadcastFormValues | undefined;
+  description: string | undefined;
+  onConfirm: () => Promise<void>;
+}
+
+function ConfirmSend({ open, onOpenChange, pending, description, onConfirm }: ConfirmSendProps) {
+  const t = useT();
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t.broadcast.confirm.title}
+      description={
+        pending ? (
+          <span className="flex flex-col gap-1">
+            <strong>{pending.title}</strong>
+            <span>{description}</span>
+          </span>
+        ) : undefined
+      }
+      confirmLabel={t.broadcast.confirm.action}
+      cancelLabel={t.common.cancel}
+      onConfirm={onConfirm}
+    />
+  );
+}
+
 export function BroadcastPage() {
   const t = useT();
   const schema = useMemo(() => broadcastFormSchema(t), [t]);
@@ -113,7 +136,6 @@ export function BroadcastPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState<BroadcastFormValues | undefined>();
   const [result, setResult] = useState<BroadcastResult | undefined>();
-  const targetKind = useWatch({ control: form.control, name: 'targetKind' });
 
   // 1) Valida; 2) abre la confirmación; 3) recién al confirmar se envía.
   const onReview = form.handleSubmit((values) => {
@@ -148,11 +170,7 @@ export function BroadcastPage() {
   }
 
   const rootError = form.formState.errors.root?.message;
-  const confirmDescription = pending
-    ? pending.targetKind === 'permission'
-      ? t.broadcast.confirm.toPermission(pending.permission)
-      : t.broadcast.confirm.toUsers(parseUserIds(pending.userIds).length)
-    : undefined;
+  const confirmDescription = describeTarget(pending, t);
 
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -163,157 +181,8 @@ export function BroadcastPage() {
           noValidate
           className="flex max-w-2xl flex-col gap-4"
         >
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t.broadcast.form.title}</FormLabel>
-                <FormControl>
-                  <Input {...field} maxLength={200} autoComplete="off" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="body"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t.broadcast.form.body}</FormLabel>
-                <FormControl>
-                  <Textarea {...field} maxLength={5000} className="min-h-28" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="severity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.broadcast.form.severity}</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {SEVERITIES.map((severity) => (
-                        <SelectItem key={severity} value={severity}>
-                          {t.severities[severity]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.broadcast.form.category}</FormLabel>
-                  <FormControl>
-                    <Input {...field} maxLength={64} autoComplete="off" />
-                  </FormControl>
-                  <FormDescription>{t.broadcast.form.categoryHelp}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="link"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t.broadcast.form.link}</FormLabel>
-                <FormControl>
-                  <Input {...field} autoComplete="off" />
-                </FormControl>
-                <FormDescription>{t.broadcast.form.linkHelp}</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="targetKind"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t.broadcast.form.target}</FormLabel>
-                <FormControl>
-                  <RadioGroup
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    className="flex flex-col gap-2"
-                  >
-                    <label className="flex items-center gap-2 text-sm">
-                      <RadioGroupItem value="permission" />
-                      {t.broadcast.form.byPermission}
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <RadioGroupItem value="users" />
-                      {t.broadcast.form.byUsers}
-                    </label>
-                  </RadioGroup>
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          {targetKind === 'permission' ? (
-            <FormField
-              control={form.control}
-              name="permission"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.broadcast.form.permission}</FormLabel>
-                  <FormControl>
-                    <Input {...field} autoComplete="off" />
-                  </FormControl>
-                  <FormDescription>{t.broadcast.form.permissionHelp}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ) : (
-            <FormField
-              control={form.control}
-              name="userIds"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.broadcast.form.userIds}</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} className="min-h-24 font-mono text-xs" />
-                  </FormControl>
-                  <FormDescription>{t.broadcast.form.userIdsHelp}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-          <FormField
-            control={form.control}
-            name="audit"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center gap-3">
-                  <FormControl>
-                    <Switch checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel>{t.broadcast.form.audit}</FormLabel>
-                </div>
-                <FormDescription>{t.broadcast.form.auditHelp}</FormDescription>
-              </FormItem>
-            )}
-          />
+          <MessageFields form={form} />
+          <TargetFields form={form} />
           {rootError ? (
             <Alert variant="destructive" role="alert">
               <AlertTitle>{t.broadcast.error}</AlertTitle>
@@ -327,20 +196,11 @@ export function BroadcastPage() {
           </div>
         </form>
       </Form>
-      <ConfirmDialog
+      <ConfirmSend
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={t.broadcast.confirm.title}
-        description={
-          pending ? (
-            <span className="flex flex-col gap-1">
-              <strong>{pending.title}</strong>
-              <span>{confirmDescription}</span>
-            </span>
-          ) : undefined
-        }
-        confirmLabel={t.broadcast.confirm.action}
-        cancelLabel={t.common.cancel}
+        pending={pending}
+        description={confirmDescription}
         onConfirm={send}
       />
     </div>

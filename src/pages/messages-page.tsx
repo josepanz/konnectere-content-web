@@ -27,19 +27,17 @@ import { PAGE_SIZE, useCursorPager, useDebouncedValue } from '../lib/use-cursor-
 
 const col = createDataTableColumns<MessageSummary>();
 
-export function MessagesPage() {
-  const t = useT();
+function useLedgerFilters() {
   const [channel, setChannel] = useState<Channel | undefined>();
   const [status, setStatus] = useState<MessageStatus | undefined>();
   const [from, setFrom] = useState<Date | undefined>();
   const [to, setTo] = useState<Date | undefined>();
   const [source, setSource] = useState('');
   const [reference, setReference] = useState('');
-  const [selectedId, setSelectedId] = useState<string | undefined>();
   const debouncedSource = useDebouncedValue(source);
   const debouncedReference = useDebouncedValue(reference);
 
-  const filters = {
+  const params = {
     channel,
     status,
     sourceService: debouncedSource.trim() || undefined,
@@ -47,13 +45,38 @@ export function MessagesPage() {
     from: from ? startOfDay(from).toISOString() : undefined,
     to: to ? endOfDay(to).toISOString() : undefined,
   };
-  const resetKey = JSON.stringify(filters);
-  const pager = useCursorPager(resetKey);
-  const query = useLedger({ ...filters, limit: PAGE_SIZE, cursor: pager.cursor });
-  const nextCursor = query.data?.nextCursor;
+  const hasFilters = Boolean(channel ?? status ?? from ?? to) || source !== '' || reference !== '';
+  const clear = () => {
+    setChannel(undefined);
+    setStatus(undefined);
+    setFrom(undefined);
+    setTo(undefined);
+    setSource('');
+    setReference('');
+  };
+  return {
+    channel,
+    status,
+    from,
+    to,
+    source,
+    reference,
+    setChannel,
+    setStatus,
+    setFrom,
+    setTo,
+    setSource,
+    setReference,
+    params,
+    hasFilters,
+    clear,
+  };
+}
 
-  const rows = useMemo(() => query.data?.items ?? [], [query.data]);
+type LedgerFilters = ReturnType<typeof useLedgerFilters>;
 
+function useLedgerColumns(onOpen: (id: string) => void) {
+  const t = useT();
   const columns = useMemo<DataTableColumn<MessageSummary>[]>(
     () =>
       col.columns([
@@ -65,7 +88,7 @@ export function MessagesPage() {
               type="button"
               className="text-left font-medium text-primary hover:underline"
               aria-label={t.ledger.open(row.original.id)}
-              onClick={() => setSelectedId(row.original.id)}
+              onClick={() => onOpen(row.original.id)}
             >
               {formatDateTime(row.original.createdAt)}
             </button>
@@ -102,18 +125,94 @@ export function MessagesPage() {
           cell: ({ row }) => row.original.provider ?? '—',
         }),
       ]),
-    [t],
+    [t, onOpen],
   );
 
-  const hasFilters = Boolean(channel ?? status ?? from ?? to) || source !== '' || reference !== '';
-  const clear = () => {
-    setChannel(undefined);
-    setStatus(undefined);
-    setFrom(undefined);
-    setTo(undefined);
-    setSource('');
-    setReference('');
-  };
+  return columns;
+}
+
+function LedgerFilterForm({ f }: { f: LedgerFilters }) {
+  const t = useT();
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3"
+      role="search"
+      aria-label={t.ledger.title}
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <FilterSelect
+        label={t.ledger.filters.channel}
+        allLabel={t.common.all}
+        value={f.channel}
+        options={CHANNELS.map((value) => ({ value, label: t.channels[value] }))}
+        onChange={f.setChannel}
+      />
+      <FilterSelect
+        label={t.ledger.filters.status}
+        allLabel={t.common.all}
+        value={f.status}
+        options={MESSAGE_STATUSES.map((value) => ({ value, label: t.statuses[value] }))}
+        onChange={f.setStatus}
+      />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="ledger-from">{t.ledger.filters.from}</Label>
+        <DatePicker
+          id="ledger-from"
+          {...(f.from ? { value: f.from } : {})}
+          onChange={f.setFrom}
+          placeholder={t.ledger.filters.pickDate}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="ledger-to">{t.ledger.filters.to}</Label>
+        <DatePicker
+          id="ledger-to"
+          {...(f.to ? { value: f.to } : {})}
+          onChange={f.setTo}
+          placeholder={t.ledger.filters.pickDate}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="ledger-source">{t.ledger.filters.source}</Label>
+        <Input
+          id="ledger-source"
+          value={f.source}
+          maxLength={64}
+          onChange={(event) => f.setSource(event.target.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="ledger-reference">{t.ledger.filters.reference}</Label>
+        <Input
+          id="ledger-reference"
+          value={f.reference}
+          maxLength={128}
+          aria-describedby="ledger-reference-help"
+          onChange={(event) => f.setReference(event.target.value)}
+        />
+        <span id="ledger-reference-help" className="sr-only">
+          {t.ledger.filters.referenceHelp}
+        </span>
+      </div>
+      {f.hasFilters ? (
+        <Button type="button" variant="ghost" onClick={f.clear}>
+          {t.ledger.filters.clear}
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
+export function MessagesPage() {
+  const t = useT();
+  const f = useLedgerFilters();
+  const [selectedId, setSelectedId] = useState<string | undefined>();
+  const resetKey = JSON.stringify(f.params);
+  const pager = useCursorPager(resetKey);
+  const query = useLedger({ ...f.params, limit: PAGE_SIZE, cursor: pager.cursor });
+  const nextCursor = query.data?.nextCursor;
+  const rows = useMemo(() => query.data?.items ?? [], [query.data]);
+  const columns = useLedgerColumns(setSelectedId);
   const onPaginationChange = (updater: Updater<PaginationState>) => {
     const next = typeof updater === 'function' ? updater(pager.pagination) : updater;
     pager.go(next.pageIndex, nextCursor);
@@ -122,72 +221,7 @@ export function MessagesPage() {
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader title={t.ledger.title} description={t.ledger.description} />
-      <form
-        className="flex flex-wrap items-end gap-3"
-        role="search"
-        aria-label={t.ledger.title}
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <FilterSelect
-          label={t.ledger.filters.channel}
-          allLabel={t.common.all}
-          value={channel}
-          options={CHANNELS.map((value) => ({ value, label: t.channels[value] }))}
-          onChange={setChannel}
-        />
-        <FilterSelect
-          label={t.ledger.filters.status}
-          allLabel={t.common.all}
-          value={status}
-          options={MESSAGE_STATUSES.map((value) => ({ value, label: t.statuses[value] }))}
-          onChange={setStatus}
-        />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ledger-from">{t.ledger.filters.from}</Label>
-          <DatePicker
-            id="ledger-from"
-            {...(from ? { value: from } : {})}
-            onChange={setFrom}
-            placeholder={t.ledger.filters.pickDate}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ledger-to">{t.ledger.filters.to}</Label>
-          <DatePicker
-            id="ledger-to"
-            {...(to ? { value: to } : {})}
-            onChange={setTo}
-            placeholder={t.ledger.filters.pickDate}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ledger-source">{t.ledger.filters.source}</Label>
-          <Input
-            id="ledger-source"
-            value={source}
-            maxLength={64}
-            onChange={(event) => setSource(event.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ledger-reference">{t.ledger.filters.reference}</Label>
-          <Input
-            id="ledger-reference"
-            value={reference}
-            maxLength={128}
-            aria-describedby="ledger-reference-help"
-            onChange={(event) => setReference(event.target.value)}
-          />
-          <span id="ledger-reference-help" className="sr-only">
-            {t.ledger.filters.referenceHelp}
-          </span>
-        </div>
-        {hasFilters ? (
-          <Button type="button" variant="ghost" onClick={clear}>
-            {t.ledger.filters.clear}
-          </Button>
-        ) : null}
-      </form>
+      <LedgerFilterForm f={f} />
       <DataTable<MessageSummary>
         aria-label={t.ledger.title}
         columns={columns}

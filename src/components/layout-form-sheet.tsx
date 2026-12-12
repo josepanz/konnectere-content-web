@@ -70,6 +70,82 @@ const fromLayout = (layout: Layout): LayoutValues => ({
   textColor: layout.textColor,
 });
 
+type LayoutForm = ReturnType<typeof useForm<LayoutValues>>;
+
+function BrandField({
+  form,
+  options,
+  disabled,
+  showHelp,
+}: {
+  form: LayoutForm;
+  options: { id: string; name: string }[];
+  disabled: boolean;
+  showHelp: boolean;
+}) {
+  const t = useT();
+  return (
+    <FormField
+      control={form.control}
+      name="brandId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t.layouts.brand}</FormLabel>
+          <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
+            <FormControl>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {options.map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  {b.name} ({b.id})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {showHelp ? <FormDescription>{t.layouts.brandHelp}</FormDescription> : null}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+function HtmlField({
+  form,
+  name,
+  label,
+  readOnly,
+}: {
+  form: LayoutForm;
+  name: 'headerHtml' | 'footerHtml';
+  label: string;
+  readOnly: boolean;
+}) {
+  return (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <Textarea
+              {...field}
+              readOnly={readOnly}
+              spellCheck={false}
+              className="min-h-24 font-mono text-xs"
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 function ColorField({
   form,
   name,
@@ -111,6 +187,46 @@ function ColorField({
   );
 }
 
+function NameField({ form, readOnly }: { form: LayoutForm; readOnly: boolean }) {
+  const t = useT();
+  return (
+    <FormField
+      control={form.control}
+      name="name"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t.layouts.name}</FormLabel>
+          <FormControl>
+            <Input {...field} readOnly={readOnly} autoComplete="off" />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+function ColorFields({ form, readOnly }: { form: LayoutForm; readOnly: boolean }) {
+  const t = useT();
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <ColorField
+        form={form}
+        name="primaryColor"
+        label={t.layouts.primaryColor}
+        readOnly={readOnly}
+      />
+      <ColorField
+        form={form}
+        name="backgroundColor"
+        label={t.layouts.backgroundColor}
+        readOnly={readOnly}
+      />
+      <ColorField form={form} name="textColor" label={t.layouts.textColor} readOnly={readOnly} />
+    </div>
+  );
+}
+
 export interface LayoutFormSheetProps {
   open: boolean;
   /** `undefined` = crear. */
@@ -120,8 +236,8 @@ export interface LayoutFormSheetProps {
   onClose: () => void;
 }
 
-/** Alta/edición de un layout por marca con vista previa en iframe aislado. */
-export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormSheetProps) {
+/** Formulario, vista previa y envío del layout. */
+function useLayoutForm(open: boolean, layout: Layout | undefined, onClose: () => void) {
   const t = useT();
   const { brands } = useTheme();
   const save = useSaveLayout();
@@ -159,7 +275,17 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
       form.setError('root', { message: problemDetail(error) ?? t.common.unexpectedError });
     }
   });
+  return { form, previewHtml, brandOptions, onSubmit, saving: save.isPending };
+}
 
+/** Alta/edición de un layout por marca con vista previa en iframe aislado. */
+export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormSheetProps) {
+  const t = useT();
+  const { form, previewHtml, brandOptions, onSubmit, saving } = useLayoutForm(
+    open,
+    layout,
+    onClose,
+  );
   const readOnly = !canWrite;
   const rootError = form.formState.errors.root?.message;
 
@@ -183,104 +309,26 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
                 <AlertDescription>{t.layouts.readOnly}</AlertDescription>
               </Alert>
             ) : null}
-            <FormField
-              control={form.control}
-              name="brandId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.layouts.brand}</FormLabel>
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={layout !== undefined || readOnly}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {brandOptions.map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.name} ({b.id})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {layout ? null : <FormDescription>{t.layouts.brandHelp}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
+            <BrandField
+              form={form}
+              options={brandOptions}
+              disabled={layout !== undefined || readOnly}
+              showHelp={!layout}
             />
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.layouts.name}</FormLabel>
-                  <FormControl>
-                    <Input {...field} readOnly={readOnly} autoComplete="off" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
+            <NameField form={form} readOnly={readOnly} />
+            <HtmlField
+              form={form}
               name="headerHtml"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.layouts.headerHtml}</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      readOnly={readOnly}
-                      spellCheck={false}
-                      className="min-h-24 font-mono text-xs"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label={t.layouts.headerHtml}
+              readOnly={readOnly}
             />
-            <FormField
-              control={form.control}
+            <HtmlField
+              form={form}
               name="footerHtml"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.layouts.footerHtml}</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      readOnly={readOnly}
-                      spellCheck={false}
-                      className="min-h-24 font-mono text-xs"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label={t.layouts.footerHtml}
+              readOnly={readOnly}
             />
-            <div className="grid gap-4 sm:grid-cols-3">
-              <ColorField
-                form={form}
-                name="primaryColor"
-                label={t.layouts.primaryColor}
-                readOnly={readOnly}
-              />
-              <ColorField
-                form={form}
-                name="backgroundColor"
-                label={t.layouts.backgroundColor}
-                readOnly={readOnly}
-              />
-              <ColorField
-                form={form}
-                name="textColor"
-                label={t.layouts.textColor}
-                readOnly={readOnly}
-              />
-            </div>
+            <ColorFields form={form} readOnly={readOnly} />
             <div className="flex flex-col gap-1.5">
               <h3 className="text-sm font-semibold">{t.layouts.preview}</h3>
               <HtmlPreview html={previewHtml} title={t.layouts.previewFrameTitle} />
@@ -295,7 +343,7 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
                 {t.common.cancel}
               </Button>
               {canWrite ? (
-                <Button type="submit" loading={save.isPending}>
+                <Button type="submit" loading={saving}>
                   {t.common.save}
                 </Button>
               ) : null}
