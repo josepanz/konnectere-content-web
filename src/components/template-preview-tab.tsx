@@ -67,6 +67,91 @@ export function draftFromEditor({
   };
 }
 
+type PreviewData = NonNullable<ReturnType<typeof usePreviewDraft>['data']>;
+
+interface DataFieldProps {
+  raw: string;
+  parseError: string | undefined;
+  onChange: (value: string) => void;
+}
+
+function DataField({ raw, parseError, onChange }: DataFieldProps) {
+  const t = useT();
+  const dataId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={dataId}>{t.editor.preview.data}</Label>
+      <Textarea
+        id={dataId}
+        className="min-h-48 font-mono text-xs"
+        spellCheck={false}
+        value={raw}
+        aria-invalid={parseError ? true : undefined}
+        aria-describedby={`${dataId}-help`}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <p id={`${dataId}-help`} className="text-xs text-muted-foreground">
+        {t.editor.preview.dataHelp}
+      </p>
+      {parseError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {parseError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function BrandSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useT();
+  const { brands } = useTheme();
+  const brandId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={brandId}>{t.editor.preview.brand}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={brandId} aria-label={t.editor.preview.brand}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={DEFAULT_BRAND}>{t.editor.preview.defaultBrand}</SelectItem>
+          {brands.map((b) => (
+            <SelectItem key={b.id} value={b.id}>
+              {b.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function PreviewResult({ result }: { result: PreviewData }) {
+  const t = useT();
+  return (
+    <>
+      <p className="text-xs text-muted-foreground">{t.editor.preview.meta(result.locale)}</p>
+      {result.subject ? (
+        <div>
+          <h4 className="text-sm font-medium">{t.editor.preview.subject}</h4>
+          <p className="text-sm">{result.subject}</p>
+        </div>
+      ) : null}
+      {result.html ? (
+        <div className="flex flex-col gap-1.5">
+          <h4 className="text-sm font-medium">{t.editor.preview.html}</h4>
+          <HtmlPreview html={result.html} title={t.editor.preview.frameTitle} />
+          <p className="text-xs text-muted-foreground">{t.editor.preview.sandboxNote}</p>
+        </div>
+      ) : null}
+      <div className="flex flex-col gap-1.5">
+        <h4 className="text-sm font-medium">{t.editor.preview.text}</h4>
+        <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{result.text}</pre>
+      </div>
+    </>
+  );
+}
+
 export function TemplatePreviewTab({
   channel,
   locale,
@@ -76,9 +161,6 @@ export function TemplatePreviewTab({
   variableKeys,
 }: TemplatePreviewTabProps) {
   const t = useT();
-  const { brands } = useTheme();
-  const dataId = useId();
-  const brandId = useId();
   const [raw, setRaw] = useState(() => JSON.stringify(sampleData(variableKeys), null, 2));
   const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [parseError, setParseError] = useState<string | undefined>();
@@ -113,47 +195,15 @@ export function TemplatePreviewTab({
       </Alert>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={dataId}>{t.editor.preview.data}</Label>
-            <Textarea
-              id={dataId}
-              className="min-h-48 font-mono text-xs"
-              spellCheck={false}
-              value={raw}
-              aria-invalid={parseError ? true : undefined}
-              aria-describedby={`${dataId}-help`}
-              onChange={(event) => {
-                setRaw(event.target.value);
-                setParseError(undefined);
-              }}
-            />
-            <p id={`${dataId}-help`} className="text-xs text-muted-foreground">
-              {t.editor.preview.dataHelp}
-            </p>
-            {parseError ? (
-              <p role="alert" className="text-sm text-destructive">
-                {parseError}
-              </p>
-            ) : null}
-          </div>
-          {channel === 'email' ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={brandId}>{t.editor.preview.brand}</Label>
-              <Select value={brand} onValueChange={setBrand}>
-                <SelectTrigger id={brandId} aria-label={t.editor.preview.brand}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT_BRAND}>{t.editor.preview.defaultBrand}</SelectItem>
-                  {brands.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
+          <DataField
+            raw={raw}
+            parseError={parseError}
+            onChange={(value) => {
+              setRaw(value);
+              setParseError(undefined);
+            }}
+          />
+          {channel === 'email' ? <BrandSelect value={brand} onChange={setBrand} /> : null}
           <div>
             <Button type="button" onClick={run} loading={preview.isPending}>
               {t.editor.preview.run}
@@ -168,32 +218,7 @@ export function TemplatePreviewTab({
               </AlertDescription>
             </Alert>
           ) : null}
-          {result ? (
-            <>
-              <p className="text-xs text-muted-foreground">
-                {t.editor.preview.meta(result.locale)}
-              </p>
-              {result.subject ? (
-                <div>
-                  <h4 className="text-sm font-medium">{t.editor.preview.subject}</h4>
-                  <p className="text-sm">{result.subject}</p>
-                </div>
-              ) : null}
-              {result.html ? (
-                <div className="flex flex-col gap-1.5">
-                  <h4 className="text-sm font-medium">{t.editor.preview.html}</h4>
-                  <HtmlPreview html={result.html} title={t.editor.preview.frameTitle} />
-                  <p className="text-xs text-muted-foreground">{t.editor.preview.sandboxNote}</p>
-                </div>
-              ) : null}
-              <div className="flex flex-col gap-1.5">
-                <h4 className="text-sm font-medium">{t.editor.preview.text}</h4>
-                <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
-                  {result.text}
-                </pre>
-              </div>
-            </>
-          ) : null}
+          {result ? <PreviewResult result={result} /> : null}
         </div>
       </div>
     </div>

@@ -13,6 +13,13 @@ export interface PlaceholderAnalysis {
   issues: PlaceholderIssue[];
 }
 
+/** Clasifica una clave: vacía o inválida es incidencia; una válida se agrega una sola vez. */
+function registerKey(key: string, snippet: string, keys: string[], issues: PlaceholderIssue[]) {
+  if (key === '') issues.push({ kind: 'empty', snippet });
+  else if (!KEY.test(key)) issues.push({ kind: 'invalid-key', snippet });
+  else if (!keys.includes(key)) keys.push(key);
+}
+
 /** Detecta `{{clave}}` y errores de sintaxis (sin cerrar, `}}` suelto, clave vacía o con caracteres inválidos). */
 export function analyzePlaceholders(source: string | null | undefined): PlaceholderAnalysis {
   const text = source ?? '';
@@ -39,11 +46,7 @@ export function analyzePlaceholders(source: string | null | undefined): Placehol
       index = open + 2;
       continue;
     }
-    const key = text.slice(open + 2, end).trim();
-    if (key === '') issues.push({ kind: 'empty', snippet: text.slice(open, end + 2) });
-    else if (!KEY.test(key))
-      issues.push({ kind: 'invalid-key', snippet: text.slice(open, end + 2) });
-    else if (!keys.includes(key)) keys.push(key);
+    registerKey(text.slice(open + 2, end).trim(), text.slice(open, end + 2), keys, issues);
     index = end + 2;
   }
   return { keys, issues };
