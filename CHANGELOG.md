@@ -1,3 +1,9 @@
+## [1.1.0-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.0.1...v1.1.0-next.1) (2026-12-12)
+
+### Features
+
+* filtro por referencia, vista previa de borrador y destinatarios del broadcast (content 1.1.0) ([887e4da](https://github.com/josepanz/konnectere-content-web/commit/887e4da4e24927f6ff1c0d9c9e11375a8830dce6))
+
 ## [1.1.0-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.0.1...v1.1.0-beta.1) (2026-12-12)
 
 ### Features
