@@ -1,0 +1,169 @@
+import { useTheme } from '@konnectere/ui';
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@konnectere/ui';
+import { useId, useState } from 'react';
+import { usePreviewTemplate } from '../api/hooks';
+import type { Template } from '../api/types';
+import { useT } from '../i18n/i18n';
+import { problemDetail } from '../lib/problem';
+import { sampleData } from '../lib/placeholders';
+import { HtmlPreview } from './html-preview';
+
+const DEFAULT_BRAND = '__default__';
+
+export interface TemplatePreviewTabProps {
+  template: Template;
+  /** Variables detectadas en el contenido actual (para el JSON inicial). */
+  variableKeys: readonly string[];
+  dirty: boolean;
+}
+
+/** Parsea el JSON de datos: debe ser un objeto. Devuelve el error ya traducido si no lo es. */
+export function parseTemplateData(
+  raw: string,
+  messages: { invalidJson: string; notObject: string },
+): { ok: true; data: Record<string, unknown> } | { ok: false; error: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: messages.invalidJson };
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { ok: false, error: messages.notObject };
+  }
+  return { ok: true, data: parsed as Record<string, unknown> };
+}
+
+export function TemplatePreviewTab({ template, variableKeys, dirty }: TemplatePreviewTabProps) {
+  const t = useT();
+  const { brands } = useTheme();
+  const dataId = useId();
+  const brandId = useId();
+  const [raw, setRaw] = useState(() => JSON.stringify(sampleData(variableKeys), null, 2));
+  const [brand, setBrand] = useState(DEFAULT_BRAND);
+  const [parseError, setParseError] = useState<string | undefined>();
+  const preview = usePreviewTemplate();
+  const result = preview.data;
+
+  const run = () => {
+    const parsed = parseTemplateData(raw, t.editor.preview);
+    if (!parsed.ok) {
+      setParseError(parsed.error);
+      return;
+    }
+    setParseError(undefined);
+    preview.mutate({
+      key: template.key,
+      request: {
+        channel: template.channel,
+        locale: template.locale,
+        data: parsed.data,
+        ...(brand !== DEFAULT_BRAND ? { brandId: brand } : {}),
+      },
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Alert variant={dirty ? 'warning' : 'info'} role="note">
+        <AlertDescription>{dirty ? t.editor.unsaved : t.editor.preview.notice}</AlertDescription>
+      </Alert>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={dataId}>{t.editor.preview.data}</Label>
+            <Textarea
+              id={dataId}
+              className="min-h-48 font-mono text-xs"
+              spellCheck={false}
+              value={raw}
+              aria-invalid={parseError ? true : undefined}
+              aria-describedby={`${dataId}-help`}
+              onChange={(event) => {
+                setRaw(event.target.value);
+                setParseError(undefined);
+              }}
+            />
+            <p id={`${dataId}-help`} className="text-xs text-muted-foreground">
+              {t.editor.preview.dataHelp}
+            </p>
+            {parseError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {parseError}
+              </p>
+            ) : null}
+          </div>
+          {template.channel === 'email' ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={brandId}>{t.editor.preview.brand}</Label>
+              <Select value={brand} onValueChange={setBrand}>
+                <SelectTrigger id={brandId} aria-label={t.editor.preview.brand}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={DEFAULT_BRAND}>{t.editor.preview.defaultBrand}</SelectItem>
+                  {brands.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+          <div>
+            <Button type="button" onClick={run} loading={preview.isPending}>
+              {t.editor.preview.run}
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3" aria-live="polite">
+          {preview.isError ? (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>
+                {problemDetail(preview.error) ?? t.editor.preview.error}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {result ? (
+            <>
+              <p className="text-xs text-muted-foreground">
+                {t.editor.preview.meta(result.templateVersion, result.locale)}
+              </p>
+              {result.subject ? (
+                <div>
+                  <h4 className="text-sm font-medium">{t.editor.preview.subject}</h4>
+                  <p className="text-sm">{result.subject}</p>
+                </div>
+              ) : null}
+              {result.html ? (
+                <div className="flex flex-col gap-1.5">
+                  <h4 className="text-sm font-medium">{t.editor.preview.html}</h4>
+                  <HtmlPreview html={result.html} title={t.editor.preview.frameTitle} />
+                  <p className="text-xs text-muted-foreground">{t.editor.preview.sandboxNote}</p>
+                </div>
+              ) : null}
+              <div className="flex flex-col gap-1.5">
+                <h4 className="text-sm font-medium">{t.editor.preview.text}</h4>
+                <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
+                  {result.text}
+                </pre>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
