@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/josepanz/konnectere-content-web/compare/v1.0.0...v1.0.1) (2026-12-12)
+
+### Bug Fixes
+
+* **preview:** conservar el documento HTML completo del BFF e insertar la CSP en su head ([473181a](https://github.com/josepanz/konnectere-content-web/commit/473181aacb7201d41feb2b0b68ee489f9bfb817c))
+
 ## [1.0.1-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.0.0...v1.0.1-next.1) (2026-12-12)
 
 ### Bug Fixes
