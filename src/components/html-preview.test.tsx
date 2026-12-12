@@ -35,6 +35,19 @@ describe('HtmlPreview', () => {
     expect(doc).toContain('<p>x</p>');
   });
 
+  it('conserva un documento completo del BFF e inserta la CSP en su head', () => {
+    const full = '<!doctype html><html><head><title>t</title></head><body><p>x</p></body></html>';
+    const doc = buildSrcDoc(full);
+    expect(doc.match(/<!doctype/gi)).toHaveLength(1);
+    expect(doc.indexOf('Content-Security-Policy')).toBeLessThan(doc.indexOf('<title>'));
+    expect(doc).toContain('<p>x</p>');
+  });
+
+  it('un documento completo sin head recibe uno con la CSP', () => {
+    const doc = buildSrcDoc('<html lang="es"><body>x</body></html>');
+    expect(doc).toContain('<html lang="es"><head><meta http-equiv="Content-Security-Policy"');
+  });
+
   it('acepta className adicional', () => {
     render(<HtmlPreview html="" title="v" className="h-10" />);
     expect(screen.getByTitle('v')).toHaveClass('h-10');

@@ -7,8 +7,19 @@ import { cn } from '@konnectere/ui';
 const FRAME_CSP =
   "default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
 
+const CSP_META = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">`;
+const FULL_DOCUMENT = /^\s*(<!doctype[^>]*>\s*)?<html[\s>]/i;
+
+/**
+ * Documento del marco. Si el BFF ya devuelve un documento completo (los correos con layout lo son), se conserva y
+ * se le antepone la CSP dentro de `<head>`; si es un fragmento, se envuelve en un documento mínimo.
+ */
 export function buildSrcDoc(html: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"></head><body>${html}</body></html>`;
+  if (FULL_DOCUMENT.test(html)) {
+    if (/<head[\s>]/i.test(html)) return html.replace(/<head([^>]*)>/i, `<head$1>${CSP_META}`);
+    return html.replace(/<html([^>]*)>/i, `<html$1><head>${CSP_META}</head>`);
+  }
+  return `<!doctype html><html><head><meta charset="utf-8">${CSP_META}</head><body>${html}</body></html>`;
 }
 
 export interface HtmlPreviewProps {
