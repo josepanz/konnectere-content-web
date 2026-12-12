@@ -1,6 +1,30 @@
 {
-  "dist/index.js (entry)": 3,
-  "dist js (total, sin deps)": 45,
-  "dist-remote/remoteEntry.js": 9,
-  "dist-remote js (total)": 350
+  "dist": ".",
+  "entries": [
+    {
+      "name": "lib (dist js)",
+      "include": ["dist/**/*.js"],
+      "gzipKb": 42.5,
+      "brotliKb": 36.7
+    },
+    {
+      "name": "lib entry (dist/index.js)",
+      "include": ["dist/index.js"],
+      "gzipKb": 0.4,
+      "brotliKb": 0.3
+    },
+    {
+      "name": "remote (dist-remote js, total)",
+      "include": ["dist-remote/**/*.js"],
+      "exclude": ["**/remoteEntry*.js"],
+      "gzipKb": 354.7,
+      "brotliKb": 305.8
+    },
+    {
+      "name": "remoteEntry",
+      "include": ["dist-remote/**/remoteEntry*.js"],
+      "gzipKb": 8.6,
+      "brotliKb": 7.8
+    }
+  ]
 }
