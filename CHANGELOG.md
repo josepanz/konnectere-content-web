@@ -1,0 +1,13 @@
+## 1.0.0 (2026-12-12)
+
+### Features
+
+* **api:** cliente tipado del servicio de contenido, tipos y hooks de TanStack Query ([41dcd84](https://github.com/josepanz/konnectere-content-web/commit/41dcd84e7450d51e6117890dcd7a84ccce5ebfc5))
+* **broadcast:** formulario de difusión con confirmación y resumen del resultado ([b6dc102](https://github.com/josepanz/konnectere-content-web/commit/b6dc102f51d94f4eca529d36e97f1070f88398ff))
+* **dev:** app standalone con proxy a content y auth, y remote de Module Federation ([a050554](https://github.com/josepanz/konnectere-content-web/commit/a050554098bd14c2ad04555131d0108362781efc))
+* **i18n:** catálogos es/en y utilidades de formato, placeholders y paginación por cursor ([b69f3d5](https://github.com/josepanz/konnectere-content-web/commit/b69f3d548069dea85d9dd8d2d4c8d2418064e39e))
+* **layouts:** CRUD por marca con preview aislado ([2f81a1d](https://github.com/josepanz/konnectere-content-web/commit/2f81a1dbdb141b875d31d2f2a1772034da59b2cb))
+* **messages:** ledger en modo servidor con filtros y detalle con contenido por permiso ([5999c7f](https://github.com/josepanz/konnectere-content-web/commit/5999c7f165e27f9826098f52f2745bb2023c7957))
+* **module:** manifest contentModule, navegación con permisos, rutas e índice ([bc0d943](https://github.com/josepanz/konnectere-content-web/commit/bc0d9434919380d658bf726ae794571a40e844a3))
+* **templates:** lista y editor con variables, vista previa e historial de versiones ([04c1b16](https://github.com/josepanz/konnectere-content-web/commit/04c1b165ba28e8a58932d40ef5d47698c7590d6c))
+* **ui:** preview HTML aislado en iframe sandbox y componentes compartidos ([0147d3f](https://github.com/josepanz/konnectere-content-web/commit/0147d3f317a6b77741d81b8436143048ed3a6cc4))
