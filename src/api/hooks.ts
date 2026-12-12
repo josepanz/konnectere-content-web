@@ -1,0 +1,129 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getContentClient } from './default-client';
+import type {
+  BroadcastInput,
+  LayoutInput,
+  LayoutPatch,
+  MessageQuery,
+  PreviewRequest,
+  TemplateInput,
+  TemplateListQuery,
+  TemplatePatch,
+} from './types';
+
+export const contentKey = (...parts: unknown[]) => ['knx', 'content', ...parts] as const;
+
+export function useTemplates(query: TemplateListQuery = {}) {
+  return useQuery({
+    queryKey: contentKey('templates', 'list', query),
+    queryFn: () => getContentClient().templates.list(query),
+  });
+}
+
+export function useTemplate(id: string | undefined) {
+  return useQuery({
+    queryKey: contentKey('templates', 'detail', id),
+    queryFn: () => getContentClient().templates.get(id ?? ''),
+    enabled: id !== undefined,
+  });
+}
+
+/** Todas las versiones de una clave (historial). */
+export function useTemplateHistory(key: string | undefined) {
+  return useQuery({
+    queryKey: contentKey('templates', 'history', key),
+    queryFn: () => getContentClient().templates.list({ key: key ?? '' }),
+    enabled: key !== undefined && key !== '',
+  });
+}
+
+export function useCreateTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TemplateInput) => getContentClient().templates.create(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKey('templates') }),
+  });
+}
+
+export function useUpdateTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: TemplatePatch }) =>
+      getContentClient().templates.update(id, patch),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKey('templates') }),
+  });
+}
+
+export function useDeleteTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getContentClient().templates.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKey('templates') }),
+  });
+}
+
+export function usePreviewTemplate() {
+  return useMutation({
+    mutationFn: ({ key, request }: { key: string; request: PreviewRequest }) =>
+      getContentClient().templates.preview(key, request),
+  });
+}
+
+export function useLayouts() {
+  return useQuery({
+    queryKey: contentKey('layouts'),
+    queryFn: () => getContentClient().layouts.list(),
+  });
+}
+
+export function useSaveLayout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string | undefined; input: LayoutInput }) => {
+      if (id === undefined) return getContentClient().layouts.create(input);
+      const patch: LayoutPatch = {
+        name: input.name,
+        headerHtml: input.headerHtml,
+        footerHtml: input.footerHtml,
+        primaryColor: input.primaryColor,
+        backgroundColor: input.backgroundColor,
+        textColor: input.textColor,
+      };
+      return getContentClient().layouts.update(id, patch);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKey('layouts') }),
+  });
+}
+
+export function useDeleteLayout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getContentClient().layouts.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKey('layouts') }),
+  });
+}
+
+export function useLedger(query: MessageQuery) {
+  return useQuery({
+    queryKey: contentKey('messages', 'list', query),
+    queryFn: () => getContentClient().messages.list(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMessageDetail(id: string | undefined) {
+  return useQuery({
+    queryKey: contentKey('messages', 'detail', id),
+    queryFn: () => getContentClient().messages.get(id ?? ''),
+    enabled: id !== undefined,
+  });
+}
+
+/** Un broadcast crea un mensaje `inbox` en el ledger: invalida el listado. */
+export function useBroadcast() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: BroadcastInput) => getContentClient().notifications.broadcast(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKey('messages') }),
+  });
+}
