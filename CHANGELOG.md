@@ -1,3 +1,15 @@
+## [1.1.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.0...v1.1.1) (2026-12-12)
+
+### Bug Fixes
+
+* **content-web:** refactor de páginas y componentes por reglas de calidad y job security en CI ([9b324b5](https://github.com/josepanz/konnectere-content-web/commit/9b324b59061fed28b6d5380817c59df984397eaf))
+
+## [1.1.1-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.0...v1.1.1-next.1) (2026-12-12)
+
+### Bug Fixes
+
+* **content-web:** refactor de páginas y componentes por reglas de calidad y job security en CI ([9b324b5](https://github.com/josepanz/konnectere-content-web/commit/9b324b59061fed28b6d5380817c59df984397eaf))
+
 ## [1.1.1-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.0...v1.1.1-beta.1) (2026-12-12)
 
 ### Bug Fixes
