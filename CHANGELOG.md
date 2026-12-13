@@ -1,3 +1,9 @@
+## [1.3.0-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.2.0...v1.3.0-beta.1) (2026-12-13)
+
+### Features
+
+* **inbox:** callbacks onUnreadChange y onReceived, y recarga al ocultarse un broadcast ([465cbae](https://github.com/josepanz/konnectere-content-web/commit/465cbae8ab1310f1c69de4cea6d5274966b0068b))
+
 ## [1.2.0](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2...v1.2.0) (2026-12-13)
 
 ### Features
