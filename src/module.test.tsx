@@ -1,5 +1,5 @@
 import { createEventBus, moduleSchema, type HttpClient } from '@konnectere/contracts';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createContentClient, DEFAULT_CONTENT_BASE_URL } from './api/client';
@@ -165,6 +165,18 @@ describe('i18n', () => {
     expect(screen.getByText('Messages')).toBeInTheDocument();
     view.unmount();
     renderWithProviders(<Probe />);
+    expect(screen.getByText('Mensajes')).toBeInTheDocument();
+  });
+  it('useT es reactivo: setLocale re-renderiza a los componentes montados', () => {
+    function Probe() {
+      return <p>{useT().nav.messages}</p>;
+    }
+    setLocale('es');
+    renderWithProviders(<Probe />);
+    expect(screen.getByText('Mensajes')).toBeInTheDocument();
+    act(() => setLocale('en'));
+    expect(screen.getByText('Messages')).toBeInTheDocument();
+    act(() => setLocale(undefined));
     expect(screen.getByText('Mensajes')).toBeInTheDocument();
   });
   it('los mensajes con funciones se formatean', () => {

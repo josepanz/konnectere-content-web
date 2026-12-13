@@ -13,6 +13,9 @@ describe('LayoutsPage', () => {
   it('lista layouts por marca', async () => {
     renderWithProviders(<LayoutsPage />);
     expect(await screen.findByRole('button', { name: 'default' })).toBeInTheDocument();
+    // La columna sólo elimina: su encabezado es "Acciones", no "Editar".
+    expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Editar' })).not.toBeInTheDocument();
     expect(screen.getByText('Konnectere')).toBeInTheDocument();
   });
 

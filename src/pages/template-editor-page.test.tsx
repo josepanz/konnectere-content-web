@@ -35,6 +35,21 @@ describe('TemplateEditorPage - contenido y validación', () => {
     expect(await screen.findByText('La plantilla no existe.')).toBeInTheDocument();
   });
 
+  it('un 403 al cargar no se presenta como "no existe"', async () => {
+    server.use(http.get(`${BASE}/admin/templates/:id`, () => problem(403, 'Forbidden')));
+    open();
+    expect(await screen.findByText('Acceso denegado')).toBeInTheDocument();
+    expect(screen.queryByText('La plantilla no existe.')).not.toBeInTheDocument();
+  });
+
+  it('un 500 al cargar muestra error de carga con reintento', async () => {
+    server.use(http.get(`${BASE}/admin/templates/:id`, () => problem(500, 'Error')));
+    open();
+    expect(await screen.findByText('No pudimos cargar los datos.')).toBeInTheDocument();
+    expect(screen.queryByText('La plantilla no existe.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
   it('valida placeholders al escribir y no envía si hay errores', async () => {
     const user = userEvent.setup();
     open();

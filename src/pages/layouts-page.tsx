@@ -102,7 +102,7 @@ function useLayoutColumns(canWrite: boolean, onEdit: (layout: Layout) => void) {
         }),
         col.display({
           id: 'actions',
-          header: () => <span className="sr-only">{t.common.edit}</span>,
+          header: () => <span className="sr-only">{t.common.actions}</span>,
           cell: ({ row }) =>
             canWrite ? (
               <div className="flex justify-end">
