@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { messagesFor } from '../i18n/i18n';
+import { makeT } from '../test/t';
 import {
   BLANK_CONTENT,
   contentFormSchema,
@@ -15,7 +15,7 @@ import { saveErrorMessage } from './save-error';
 import { ProblemError } from '@konnectere/contracts';
 import { makeBroadcast } from '../test/bff-mx-data';
 
-const t = messagesFor('es');
+const t = makeT('es');
 const valid = (over: Partial<ContentFormValues> = {}): ContentFormValues => ({
   ...BLANK_CONTENT,
   title: 'Aviso',
@@ -146,10 +146,10 @@ describe('conversiones', () => {
 describe('saveErrorMessage', () => {
   const err = (status: number, extra = {}) => new ProblemError({ title: 'x', status, ...extra });
   it('mapea 409, 428 y detalle', () => {
-    expect(saveErrorMessage(err(409), t)).toBe(t.mx.errors.conflict);
+    expect(saveErrorMessage(err(409), t)).toBe(t('mx.errors.conflict'));
     expect(saveErrorMessage(err(409, { detail: 'Otro' }), t)).toBe('Otro');
-    expect(saveErrorMessage(err(428), t)).toBe(t.mx.errors.precondition);
+    expect(saveErrorMessage(err(428), t)).toBe(t('mx.errors.precondition'));
     expect(saveErrorMessage(err(400, { detail: 'Mal' }), t)).toBe('Mal');
-    expect(saveErrorMessage(new Error('x'), t)).toBe(t.common.unexpectedError);
+    expect(saveErrorMessage(new Error('x'), t)).toBe(t('common.unexpectedError'));
   });
 });

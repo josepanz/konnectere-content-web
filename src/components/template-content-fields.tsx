@@ -16,7 +16,7 @@ import {
 } from '@konnectere/ui';
 import type { UseFormReturn } from 'react-hook-form';
 import { CHANNELS } from '../api/types';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import type { TemplateFormValues } from '../lib/template-schema';
 
 const mono = 'min-h-48 font-mono text-xs';
@@ -24,7 +24,7 @@ const mono = 'min-h-48 font-mono text-xs';
 type EditorForm = UseFormReturn<TemplateFormValues>;
 
 export function IdentityFields({ form, isNew }: { form: EditorForm; isNew: boolean }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <FormField
@@ -32,11 +32,11 @@ export function IdentityFields({ form, isNew }: { form: EditorForm; isNew: boole
         name="key"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.editor.key}</FormLabel>
+            <FormLabel>{t('editor.key')}</FormLabel>
             <FormControl>
               <Input {...field} disabled={!isNew} autoComplete="off" />
             </FormControl>
-            <FormDescription>{t.editor.keyHelp}</FormDescription>
+            <FormDescription>{t('editor.keyHelp')}</FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -46,7 +46,7 @@ export function IdentityFields({ form, isNew }: { form: EditorForm; isNew: boole
         name="channel"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.editor.channel}</FormLabel>
+            <FormLabel>{t('editor.channel')}</FormLabel>
             <Select value={field.value} onValueChange={field.onChange} disabled={!isNew}>
               <FormControl>
                 <SelectTrigger>
@@ -56,7 +56,7 @@ export function IdentityFields({ form, isNew }: { form: EditorForm; isNew: boole
               <SelectContent>
                 {CHANNELS.map((channel) => (
                   <SelectItem key={channel} value={channel}>
-                    {t.channels[channel]}
+                    {t(`channels.${channel}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -70,11 +70,11 @@ export function IdentityFields({ form, isNew }: { form: EditorForm; isNew: boole
         name="locale"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.editor.locale}</FormLabel>
+            <FormLabel>{t('editor.locale')}</FormLabel>
             <FormControl>
               <Input {...field} disabled={!isNew} autoComplete="off" />
             </FormControl>
-            <FormDescription>{t.editor.localeHelp}</FormDescription>
+            <FormDescription>{t('editor.localeHelp')}</FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -90,7 +90,7 @@ interface ContentFieldsProps {
 }
 
 export function ContentFields({ form, readOnly, showHtml }: ContentFieldsProps) {
-  const t = useT();
+  const t = useContentT();
   return (
     <>
       <FormField
@@ -98,11 +98,11 @@ export function ContentFields({ form, readOnly, showHtml }: ContentFieldsProps) 
         name="subject"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.editor.subject}</FormLabel>
+            <FormLabel>{t('editor.subject')}</FormLabel>
             <FormControl>
               <Input {...field} readOnly={readOnly} autoComplete="off" />
             </FormControl>
-            <FormDescription>{t.editor.subjectHelp}</FormDescription>
+            <FormDescription>{t('editor.subjectHelp')}</FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -113,11 +113,11 @@ export function ContentFields({ form, readOnly, showHtml }: ContentFieldsProps) 
           name="bodyHtml"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t.editor.bodyHtml}</FormLabel>
+              <FormLabel>{t('editor.bodyHtml')}</FormLabel>
               <FormControl>
                 <Textarea {...field} readOnly={readOnly} spellCheck={false} className={mono} />
               </FormControl>
-              <FormDescription>{t.editor.bodyHtmlHelp}</FormDescription>
+              <FormDescription>{t('editor.bodyHtmlHelp')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -128,7 +128,7 @@ export function ContentFields({ form, readOnly, showHtml }: ContentFieldsProps) 
         name="bodyText"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.editor.bodyText}</FormLabel>
+            <FormLabel>{t('editor.bodyText')}</FormLabel>
             <FormControl>
               <Textarea {...field} readOnly={readOnly} spellCheck={false} className={mono} />
             </FormControl>
@@ -144,7 +144,7 @@ export function ContentFields({ form, readOnly, showHtml }: ContentFieldsProps) 
             <FormControl>
               <Switch checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} />
             </FormControl>
-            <FormLabel>{t.editor.active}</FormLabel>
+            <FormLabel>{t('editor.active')}</FormLabel>
           </FormItem>
         )}
       />

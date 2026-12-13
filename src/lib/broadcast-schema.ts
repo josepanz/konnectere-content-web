@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { BroadcastInput } from '../api/types';
 import { SEVERITIES } from '../api/types';
-import type { Messages } from '../i18n/messages';
+import type { TFunction } from '@konnectere/ui';
 
 export const MAX_USERS = 1000;
 
@@ -14,12 +14,12 @@ const isAllowedLink = (value: string): boolean =>
   (value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')) ||
   /^https?:\/\/[^\s]+$/i.test(value);
 
-export const broadcastFormSchema = (t: Messages) => {
-  const e = t.broadcast.errors;
+export const broadcastFormSchema = (t: TFunction) => {
+  const e = (key: string) => t(`broadcast.errors.${key}`);
   return z
     .object({
-      title: z.string().trim().min(1, t.common.required).max(200, e.titleMax),
-      body: z.string().trim().min(1, t.common.required).max(5000, e.bodyMax),
+      title: z.string().trim().min(1, t('common.required')).max(200, e('titleMax')),
+      body: z.string().trim().min(1, t('common.required')).max(5000, e('bodyMax')),
       severity: z.enum(SEVERITIES as unknown as [string, ...string[]]),
       category: z.string().trim().max(64),
       link: z.string().trim().max(2000),
@@ -30,21 +30,21 @@ export const broadcastFormSchema = (t: Messages) => {
     })
     .superRefine((v, ctx) => {
       if (/[\r\n]/.test(v.title)) {
-        ctx.addIssue({ code: 'custom', path: ['title'], message: e.titleLineBreak });
+        ctx.addIssue({ code: 'custom', path: ['title'], message: e('titleLineBreak') });
       }
       if (v.link !== '' && !isAllowedLink(v.link)) {
-        ctx.addIssue({ code: 'custom', path: ['link'], message: e.linkFormat });
+        ctx.addIssue({ code: 'custom', path: ['link'], message: e('linkFormat') });
       }
       if (v.targetKind === 'permission') {
         if (!/^platform:admin$|^[^:\s]+:[^.\s]+\.[^.\s]+$/.test(v.permission)) {
-          ctx.addIssue({ code: 'custom', path: ['permission'], message: e.permissionFormat });
+          ctx.addIssue({ code: 'custom', path: ['permission'], message: e('permissionFormat') });
         }
       } else {
         const ids = parseUserIds(v.userIds);
         if (ids.length === 0) {
-          ctx.addIssue({ code: 'custom', path: ['userIds'], message: e.usersRequired });
+          ctx.addIssue({ code: 'custom', path: ['userIds'], message: e('usersRequired') });
         } else if (ids.length > MAX_USERS) {
-          ctx.addIssue({ code: 'custom', path: ['userIds'], message: e.usersMax });
+          ctx.addIssue({ code: 'custom', path: ['userIds'], message: e('usersMax') });
         }
       }
     });

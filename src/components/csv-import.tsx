@@ -2,7 +2,7 @@ import { Alert, AlertDescription, Button, Input, Label } from '@konnectere/ui';
 import { useId, useState } from 'react';
 import { useValidateCsv } from '../api/messaging-hooks';
 import type { CsvReport, Selector, TargetType } from '../api/messaging-types';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import { problemDetail } from '../lib/problem';
 
 interface CsvImportProps {
@@ -12,22 +12,22 @@ interface CsvImportProps {
 }
 
 function InvalidRows({ report }: { report: CsvReport }) {
-  const t = useT();
+  const t = useContentT();
   if (report.invalidCount === 0) return null;
   return (
     <div className="flex flex-col gap-1">
       <p className="text-sm font-medium text-destructive">
-        {t.mx.csv.invalidTitle(report.invalidCount)}
+        {t('mx.csv.invalidTitle', { n: report.invalidCount })}
       </p>
       <table
         className="w-full text-left text-xs"
-        aria-label={t.mx.csv.invalidTitle(report.invalidCount)}
+        aria-label={t('mx.csv.invalidTitle', { n: report.invalidCount })}
       >
         <thead>
           <tr>
-            <th className="pr-3">{t.mx.csv.row}</th>
-            <th className="pr-3">{t.mx.csv.reason}</th>
-            <th>{t.mx.csv.values}</th>
+            <th className="pr-3">{t('mx.csv.row')}</th>
+            <th className="pr-3">{t('mx.csv.reason')}</th>
+            <th>{t('mx.csv.values')}</th>
           </tr>
         </thead>
         <tbody>
@@ -42,7 +42,7 @@ function InvalidRows({ report }: { report: CsvReport }) {
       </table>
       {report.invalidCount > report.invalid.length ? (
         <p className="text-xs text-muted-foreground">
-          {t.mx.csv.truncated(report.invalid.length, report.invalidCount)}
+          {t('mx.csv.truncated', { shown: report.invalid.length, total: report.invalidCount })}
         </p>
       ) : null}
     </div>
@@ -51,7 +51,7 @@ function InvalidRows({ report }: { report: CsvReport }) {
 
 /** Carga de destinatarios por CSV: el BFF valida y devuelve el reporte; el usuario decide aplicarlo. */
 export function CsvImport({ type, onApply }: CsvImportProps) {
-  const t = useT();
+  const t = useContentT();
   const id = useId();
   const validate = useValidateCsv();
   const [error, setError] = useState<string | undefined>();
@@ -64,21 +64,21 @@ export function CsvImport({ type, onApply }: CsvImportProps) {
     try {
       setReport(await validate.mutateAsync({ type, csv: await file.text() }));
     } catch (failure) {
-      setError(problemDetail(failure) ?? t.mx.csv.error);
+      setError(problemDetail(failure) ?? t('mx.csv.error'));
     }
   };
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-      <Label htmlFor={id}>{t.mx.csv.label}</Label>
+      <Label htmlFor={id}>{t('mx.csv.label')}</Label>
       <Input
         id={id}
         type="file"
         accept=".csv,text/csv"
         onChange={(event) => void onFile(event.target.files?.[0])}
       />
-      <p className="text-xs text-muted-foreground">{t.mx.csv.help(type)}</p>
-      {validate.isPending ? <p role="status">{t.common.loading}</p> : null}
+      <p className="text-xs text-muted-foreground">{t('mx.csv.help', { type })}</p>
+      {validate.isPending ? <p role="status">{t('common.loading')}</p> : null}
       {error ? (
         <Alert variant="destructive" role="alert">
           <AlertDescription>{error}</AlertDescription>
@@ -87,7 +87,12 @@ export function CsvImport({ type, onApply }: CsvImportProps) {
       {report ? (
         <div className="flex flex-col gap-2" role="status">
           <p className="text-sm">
-            {t.mx.csv.summary(report.total, report.valid, report.duplicates, report.invalidCount)}
+            {t('mx.csv.summary', {
+              total: report.total,
+              valid: report.valid,
+              dup: report.duplicates,
+              invalid: report.invalidCount,
+            })}
           </p>
           <InvalidRows report={report} />
           <div>
@@ -97,7 +102,7 @@ export function CsvImport({ type, onApply }: CsvImportProps) {
               disabled={report.valid === 0}
               onClick={() => onApply(report.selectors)}
             >
-              {t.mx.csv.apply(report.valid)}
+              {t('mx.csv.apply', { n: report.valid })}
             </Button>
           </div>
         </div>

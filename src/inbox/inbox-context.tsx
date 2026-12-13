@@ -2,7 +2,7 @@ import type { HttpClient } from '@konnectere/contracts';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { createContentClient, type ContentClient } from '../api/client';
 import { getContentClient } from '../api/default-client';
-import { I18nProvider } from '../i18n/i18n';
+import { I18nProvider, useI18n } from '@konnectere/ui';
 
 const InboxContext = createContext<ContentClient | null>(null);
 
@@ -11,7 +11,7 @@ export interface ContentInboxProviderProps {
   http?: HttpClient;
   /** Por defecto `/api/content/v1`. Se ignora si se pasa `http`. */
   baseUrl?: string;
-  /** Idioma de los textos (`es` por defecto). Si falta, se usa el locale global del módulo. */
+  /** Idioma de los textos. Si falta, se usa el del `I18nProvider` activo (`es` sin provider). */
   locale?: string;
   children: ReactNode;
 }
@@ -33,8 +33,20 @@ export function ContentInboxProvider({
         : null,
     [http, baseUrl],
   );
+  const parent = useI18n();
   const tree = <InboxContext.Provider value={client}>{children}</InboxContext.Provider>;
-  return locale ? <I18nProvider locale={locale}>{tree}</I18nProvider> : tree;
+  // Con `locale` explícito y distinto del activo se abre un ámbito propio, heredando overrides y respaldo.
+  if (!locale || locale === parent.locale) return tree;
+  return (
+    <I18nProvider
+      locale={locale}
+      fallbackLocale={parent.fallbackLocale}
+      overrides={parent.overrides}
+      disablePersistence
+    >
+      {tree}
+    </I18nProvider>
+  );
 }
 
 /** Cliente del inbox: el del proveedor más cercano o el cliente por defecto del módulo. */

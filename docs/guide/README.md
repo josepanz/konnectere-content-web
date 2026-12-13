@@ -4,11 +4,12 @@ Documentación técnica del micro frontend de **contenido** del ecosistema Konne
 marca, ledger de mensajes, difusión manual, broadcasts segmentados y programables, anuncios al login y catálogo de eventos. Toda la información sale del código de este repositorio (`src/`, configs de
 Vite, `package.json` y tests).
 
-| Documento                                | Qué cubre                                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [pantallas.md](./pantallas.md)           | Cada ruta del módulo: permiso, qué muestra, acciones, endpoints del BFF consumidos y estados.      |
-| [configuracion.md](./configuracion.md)   | Claves de runtime, variables de build y variables de entorno de desarrollo, con default y ejemplo. |
-| [implementacion.md](./implementacion.md) | Cómo correrlo en dev, cómo se integra al shell (npm build-time y Module Federation) y diagramas.   |
+| Documento                                | Qué cubre                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [pantallas.md](./pantallas.md)           | Cada ruta del módulo: permiso, qué muestra, acciones, endpoints del BFF consumidos y estados.       |
+| [configuracion.md](./configuracion.md)   | Claves de runtime, variables de build y variables de entorno de desarrollo, con default y ejemplo.  |
+| [i18n.md](./i18n.md)                     | Textos (namespace `content`), idioma, overrides, fechas, cómo agregar textos y migración desde 1.3. |
+| [implementacion.md](./implementacion.md) | Cómo correrlo en dev, cómo se integra al shell (npm build-time y Module Federation) y diagramas.    |
 
 Documentos relacionados del repositorio:
 
@@ -22,7 +23,7 @@ Documentos relacionados del repositorio:
 - **Permisos:** `content:templates.read`, `content:templates.write`, `content:messages.read`,
   `content:messages.read-content`, `content:notifications.send`, `content:broadcasts.read|write`,
   `content:announcements.read|write`, `content:events.read|write`. `platform:admin` satisface todos.
-- **Idioma:** catálogos `es` (por defecto) y `en`.
+- **Idioma:** namespace `content` de `@konnectere/ui` (>= 1.1.0), `es` (por defecto) y `en`; ver [i18n.md](./i18n.md).
 
 ## Qué no hay en este repositorio
 

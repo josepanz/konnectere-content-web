@@ -14,7 +14,7 @@ import {
 import { useId, useState } from 'react';
 import { usePreviewDraft } from '../api/hooks';
 import type { Channel } from '../api/types';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import { problemDetail } from '../lib/problem';
 import { sampleData } from '../lib/placeholders';
 import { HtmlPreview } from './html-preview';
@@ -76,11 +76,11 @@ interface DataFieldProps {
 }
 
 function DataField({ raw, parseError, onChange }: DataFieldProps) {
-  const t = useT();
+  const t = useContentT();
   const dataId = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={dataId}>{t.editor.preview.data}</Label>
+      <Label htmlFor={dataId}>{t('editor.preview.data')}</Label>
       <Textarea
         id={dataId}
         className="min-h-48 font-mono text-xs"
@@ -91,7 +91,7 @@ function DataField({ raw, parseError, onChange }: DataFieldProps) {
         onChange={(event) => onChange(event.target.value)}
       />
       <p id={`${dataId}-help`} className="text-xs text-muted-foreground">
-        {t.editor.preview.dataHelp}
+        {t('editor.preview.dataHelp')}
       </p>
       {parseError ? (
         <p role="alert" className="text-sm text-destructive">
@@ -103,18 +103,18 @@ function DataField({ raw, parseError, onChange }: DataFieldProps) {
 }
 
 function BrandSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const t = useT();
+  const t = useContentT();
   const { brands } = useTheme();
   const brandId = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={brandId}>{t.editor.preview.brand}</Label>
+      <Label htmlFor={brandId}>{t('editor.preview.brand')}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={brandId} aria-label={t.editor.preview.brand}>
+        <SelectTrigger id={brandId} aria-label={t('editor.preview.brand')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={DEFAULT_BRAND}>{t.editor.preview.defaultBrand}</SelectItem>
+          <SelectItem value={DEFAULT_BRAND}>{t('editor.preview.defaultBrand')}</SelectItem>
           {brands.map((b) => (
             <SelectItem key={b.id} value={b.id}>
               {b.name}
@@ -127,25 +127,27 @@ function BrandSelect({ value, onChange }: { value: string; onChange: (value: str
 }
 
 function PreviewResult({ result }: { result: PreviewData }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <>
-      <p className="text-xs text-muted-foreground">{t.editor.preview.meta(result.locale)}</p>
+      <p className="text-xs text-muted-foreground">
+        {t('editor.preview.meta', { locale: result.locale })}
+      </p>
       {result.subject ? (
         <div>
-          <h4 className="text-sm font-medium">{t.editor.preview.subject}</h4>
+          <h4 className="text-sm font-medium">{t('editor.preview.subject')}</h4>
           <p className="text-sm">{result.subject}</p>
         </div>
       ) : null}
       {result.html ? (
         <div className="flex flex-col gap-1.5">
-          <h4 className="text-sm font-medium">{t.editor.preview.html}</h4>
-          <HtmlPreview html={result.html} title={t.editor.preview.frameTitle} />
-          <p className="text-xs text-muted-foreground">{t.editor.preview.sandboxNote}</p>
+          <h4 className="text-sm font-medium">{t('editor.preview.html')}</h4>
+          <HtmlPreview html={result.html} title={t('editor.preview.frameTitle')} />
+          <p className="text-xs text-muted-foreground">{t('editor.preview.sandboxNote')}</p>
         </div>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <h4 className="text-sm font-medium">{t.editor.preview.text}</h4>
+        <h4 className="text-sm font-medium">{t('editor.preview.text')}</h4>
         <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{result.text}</pre>
       </div>
     </>
@@ -160,7 +162,7 @@ export function TemplatePreviewTab({
   bodyText,
   variableKeys,
 }: TemplatePreviewTabProps) {
-  const t = useT();
+  const t = useContentT();
   const [raw, setRaw] = useState(() => JSON.stringify(sampleData(variableKeys), null, 2));
   const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [parseError, setParseError] = useState<string | undefined>();
@@ -168,14 +170,17 @@ export function TemplatePreviewTab({
   const result = preview.data;
 
   const run = () => {
-    const parsed = parseTemplateData(raw, t.editor.preview);
+    const parsed = parseTemplateData(raw, {
+      invalidJson: t('editor.preview.invalidJson'),
+      notObject: t('editor.preview.notObject'),
+    });
     if (!parsed.ok) {
       setParseError(parsed.error);
       return;
     }
     const draft = draftFromEditor({ channel, subject, bodyHtml, bodyText });
     if (draft.text === undefined && draft.html === undefined) {
-      setParseError(t.editor.preview.missingContent);
+      setParseError(t('editor.preview.missingContent'));
       return;
     }
     setParseError(undefined);
@@ -191,7 +196,7 @@ export function TemplatePreviewTab({
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="info" role="note">
-        <AlertDescription>{t.editor.preview.notice}</AlertDescription>
+        <AlertDescription>{t('editor.preview.notice')}</AlertDescription>
       </Alert>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
@@ -206,7 +211,7 @@ export function TemplatePreviewTab({
           {channel === 'email' ? <BrandSelect value={brand} onChange={setBrand} /> : null}
           <div>
             <Button type="button" onClick={run} loading={preview.isPending}>
-              {t.editor.preview.run}
+              {t('editor.preview.run')}
             </Button>
           </div>
         </div>
@@ -214,7 +219,7 @@ export function TemplatePreviewTab({
           {preview.isError ? (
             <Alert variant="destructive" role="alert">
               <AlertDescription>
-                {problemDetail(preview.error) ?? t.editor.preview.error}
+                {problemDetail(preview.error) ?? t('editor.preview.error')}
               </AlertDescription>
             </Alert>
           ) : null}

@@ -1,14 +1,6 @@
-import { en } from './messages-en';
-import { es } from './messages-es';
+import { defineMessages } from '@konnectere/ui';
+import { contentEn } from './catalog-en';
+import { contentEs } from './catalog-es';
 
-type Widen<T> = T extends string
-  ? string
-  : T extends (...args: infer A) => string
-    ? (...args: A) => string
-    : { [K in keyof T]: Widen<T[K]> };
-
-export type Messages = Widen<typeof es>;
-
-export { en, es };
-
-export const catalogs: Record<string, Messages> = { es, en };
+/** Textos de content-web (namespace `content`). Claves planas `seccion.clave`; `es` es el idioma base. */
+export const contentMessages = defineMessages('content', { es: contentEs, en: contentEn });

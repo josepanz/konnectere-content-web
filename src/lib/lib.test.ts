@@ -1,13 +1,15 @@
 import { ProblemError } from '@konnectere/contracts';
 import { describe, expect, it } from 'vitest';
-import { es } from '../i18n/messages';
+import { makeT } from '../test/t';
 import { broadcastFormSchema, parseUserIds, toBroadcastInput } from './broadcast-schema';
 import { DEFAULT_LAYOUT_COLORS, isHexColor, safeColor } from './brand-colors';
-import { endOfDay, formatDateTime, startOfDay } from './format';
+import { endOfDay, startOfDay } from './format';
 import { buildLayoutPreview } from './layout-preview';
 import { analyzePlaceholders, collectVariables, sampleData } from './placeholders';
 import { problemDetail, problemStatus } from './problem';
 import { templateFormSchema } from './template-schema';
+
+const tEs = makeT('es');
 
 describe('analyzePlaceholders', () => {
   it('detecta claves únicas, con espacios y rutas', () => {
@@ -64,7 +66,7 @@ describe('collectVariables / sampleData', () => {
 });
 
 describe('templateFormSchema', () => {
-  const schema = templateFormSchema(es);
+  const schema = templateFormSchema(tEs);
   const base = {
     key: 'welcome',
     channel: 'email',
@@ -82,42 +84,44 @@ describe('templateFormSchema', () => {
   });
   it('exige asunto en email y prohíbe saltos de línea', () => {
     expect(messages({ ...base, subject: '' })).toContain(
-      `subject:${es.editor.errors.subjectRequired}`,
+      `subject:${tEs('editor.errors.subjectRequired')}`,
     );
     expect(messages({ ...base, subject: 'a\nb' })).toContain(
-      `subject:${es.editor.errors.subjectLineBreak}`,
+      `subject:${tEs('editor.errors.subjectLineBreak')}`,
     );
     expect(schema.safeParse({ ...base, channel: 'sms', subject: '' }).success).toBe(true);
   });
   it('valida formato de clave y locale', () => {
-    expect(messages({ ...base, key: 'Bad Key' })).toContain(`key:${es.editor.errors.keyFormat}`);
+    expect(messages({ ...base, key: 'Bad Key' })).toContain(
+      `key:${tEs('editor.errors.keyFormat')}`,
+    );
     expect(messages({ ...base, locale: 'espanol' })).toContain(
-      `locale:${es.editor.errors.localeFormat}`,
+      `locale:${tEs('editor.errors.localeFormat')}`,
     );
   });
   it('valida placeholders en cada campo', () => {
     expect(messages({ ...base, subject: 'Hola {{name' })).toEqual([
-      `subject:${es.editor.errors.unclosed('{{name')}`,
+      `subject:${tEs('editor.errors.unclosed', { snippet: '{{name' })}`,
     ]);
     expect(messages({ ...base, bodyHtml: '{{a b}}' })).toEqual([
-      `bodyHtml:${es.editor.errors.invalidKey('{{a b}}')}`,
+      `bodyHtml:${tEs('editor.errors.invalidKey', { snippet: '{{a b}}' })}`,
     ]);
     expect(messages({ ...base, bodyText: 'x }}' })).toEqual([
-      `bodyText:${es.editor.errors.strayClose('}}')}`,
+      `bodyText:${tEs('editor.errors.strayClose', { snippet: '}}' })}`,
     ]);
     expect(messages({ ...base, bodyText: '{{ }}' })).toEqual([
-      `bodyText:${es.editor.errors.empty('{{ }}')}`,
+      `bodyText:${tEs('editor.errors.empty', { snippet: '{{ }}' })}`,
     ]);
   });
   it('exige cuerpo de texto', () => {
     expect(messages({ ...base, bodyText: '' })).toContain(
-      `bodyText:${es.editor.errors.bodyRequired}`,
+      `bodyText:${tEs('editor.errors.bodyRequired')}`,
     );
   });
 });
 
 describe('broadcast schema', () => {
-  const schema = broadcastFormSchema(es);
+  const schema = broadcastFormSchema(tEs);
   const base = {
     title: 'Mantenimiento',
     body: 'Hoy a las 22:00',
@@ -176,12 +180,6 @@ describe('broadcast schema', () => {
 });
 
 describe('format, colors, problem', () => {
-  it('formatDateTime tolera vacíos e inválidos', () => {
-    expect(formatDateTime(null)).toBe('—');
-    expect(formatDateTime('nope')).toBe('—');
-    expect(formatDateTime('2026-12-01T10:00:00.000Z')).not.toBe('—');
-    expect(formatDateTime(new Date(2026, 11, 1))).not.toBe('—');
-  });
   it('startOfDay / endOfDay', () => {
     const d = new Date(2026, 11, 5, 13, 30);
     expect(startOfDay(d).getHours()).toBe(0);

@@ -15,8 +15,8 @@ import { useBroadcast } from '../api/hooks';
 import { type BroadcastResult } from '../api/types';
 import { StatusBadge } from '../components/badges';
 import { MessageFields, TargetFields } from '../components/broadcast-form-fields';
-import { useT } from '../i18n/i18n';
-import type { Messages } from '../i18n/messages';
+import { useContentT } from '../i18n/use-content-t';
+import type { TFunction } from '@konnectere/ui';
 import {
   broadcastFormSchema,
   parseUserIds,
@@ -39,60 +39,63 @@ const DEFAULTS: BroadcastFormValues = {
 };
 
 function ResultSummary({ result, onReset }: { result: BroadcastResult; onReset: () => void }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <section
       aria-labelledby="broadcast-result"
       className="flex flex-col gap-4 rounded-lg border border-border p-4"
     >
       <h2 id="broadcast-result" className="text-lg font-semibold">
-        {t.broadcast.result.title}
+        {t('broadcast.result.title')}
       </h2>
       <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">{t.broadcast.result.status}</dt>
+        <dt className="text-muted-foreground">{t('broadcast.result.status')}</dt>
         <dd>
           <StatusBadge status={result.status} />
         </dd>
         {typeof result.recipients === 'number' ? (
           <>
-            <dt className="text-muted-foreground">{t.broadcast.result.recipients}</dt>
-            <dd>{t.broadcast.result.recipientsCount(result.recipients)}</dd>
+            <dt className="text-muted-foreground">{t('broadcast.result.recipients')}</dt>
+            <dd>{t('broadcast.result.recipientsCount', { count: result.recipients })}</dd>
           </>
         ) : null}
-        <dt className="text-muted-foreground">{t.broadcast.result.id}</dt>
+        <dt className="text-muted-foreground">{t('broadcast.result.id')}</dt>
         <dd className="break-all">{result.id}</dd>
-        <dt className="text-muted-foreground">{t.broadcast.result.provider}</dt>
+        <dt className="text-muted-foreground">{t('broadcast.result.provider')}</dt>
         <dd>{result.provider ?? '—'}</dd>
         {result.replayed ? (
           <>
-            <dt className="text-muted-foreground">{t.broadcast.result.replayed}</dt>
-            <dd>{t.common.yes}</dd>
+            <dt className="text-muted-foreground">{t('broadcast.result.replayed')}</dt>
+            <dd>{t('common.yes')}</dd>
           </>
         ) : null}
         {result.error ? (
           <>
-            <dt className="text-muted-foreground">{t.broadcast.result.error}</dt>
+            <dt className="text-muted-foreground">{t('broadcast.result.error')}</dt>
             <dd className="text-destructive">{result.error}</dd>
           </>
         ) : null}
       </dl>
       <div className="flex gap-2">
         <Button asChild variant="outline">
-          <Link to={contentPaths.messages}>{t.broadcast.result.viewLedger}</Link>
+          <Link to={contentPaths.messages}>{t('broadcast.result.viewLedger')}</Link>
         </Button>
         <Button type="button" onClick={onReset}>
-          {t.broadcast.result.newOne}
+          {t('broadcast.result.newOne')}
         </Button>
       </div>
     </section>
   );
 }
 
-function describeTarget(pending: BroadcastFormValues | undefined, t: Messages): string | undefined {
+function describeTarget(
+  pending: BroadcastFormValues | undefined,
+  t: TFunction,
+): string | undefined {
   if (!pending) return undefined;
   return pending.targetKind === 'permission'
-    ? t.broadcast.confirm.toPermission(pending.permission)
-    : t.broadcast.confirm.toUsers(parseUserIds(pending.userIds).length);
+    ? t('broadcast.confirm.toPermission', { permission: pending.permission })
+    : t('broadcast.confirm.toUsers', { count: parseUserIds(pending.userIds).length });
 }
 
 interface ConfirmSendProps {
@@ -104,12 +107,12 @@ interface ConfirmSendProps {
 }
 
 function ConfirmSend({ open, onOpenChange, pending, description, onConfirm }: ConfirmSendProps) {
-  const t = useT();
+  const t = useContentT();
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t.broadcast.confirm.title}
+      title={t('broadcast.confirm.title')}
       description={
         pending ? (
           <span className="flex flex-col gap-1">
@@ -118,15 +121,15 @@ function ConfirmSend({ open, onOpenChange, pending, description, onConfirm }: Co
           </span>
         ) : undefined
       }
-      confirmLabel={t.broadcast.confirm.action}
-      cancelLabel={t.common.cancel}
+      confirmLabel={t('broadcast.confirm.action')}
+      cancelLabel={t('common.cancel')}
       onConfirm={onConfirm}
     />
   );
 }
 
 export function BroadcastPage() {
-  const t = useT();
+  const t = useContentT();
   const schema = useMemo(() => broadcastFormSchema(t), [t]);
   const form = useForm<BroadcastFormValues>({
     resolver: zodResolver(schema),
@@ -149,14 +152,14 @@ export function BroadcastPage() {
       const outcome = await broadcast.mutateAsync(toBroadcastInput(pending));
       setResult(outcome);
     } catch (error) {
-      form.setError('root', { message: problemDetail(error) ?? t.broadcast.error });
+      form.setError('root', { message: problemDetail(error) ?? t('broadcast.error') });
     }
   };
 
   if (result) {
     return (
       <div className="flex flex-col gap-4 p-6">
-        <PageHeader title={t.broadcast.title} description={t.broadcast.description} />
+        <PageHeader title={t('broadcast.title')} description={t('broadcast.description')} />
         <ResultSummary
           result={result}
           onReset={() => {
@@ -174,7 +177,7 @@ export function BroadcastPage() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title={t.broadcast.title} description={t.broadcast.description} />
+      <PageHeader title={t('broadcast.title')} description={t('broadcast.description')} />
       <Form {...form}>
         <form
           onSubmit={(event) => void onReview(event)}
@@ -185,13 +188,13 @@ export function BroadcastPage() {
           <TargetFields form={form} />
           {rootError ? (
             <Alert variant="destructive" role="alert">
-              <AlertTitle>{t.broadcast.error}</AlertTitle>
+              <AlertTitle>{t('broadcast.error')}</AlertTitle>
               <AlertDescription>{rootError}</AlertDescription>
             </Alert>
           ) : null}
           <div>
             <Button type="submit" loading={broadcast.isPending}>
-              {t.broadcast.form.submit}
+              {t('broadcast.form.submit')}
             </Button>
           </div>
         </form>
