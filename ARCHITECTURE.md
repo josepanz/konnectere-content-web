@@ -9,9 +9,9 @@ src/
   components/  html-preview.tsx (iframe aislado), message-detail-sheet.tsx, layout-form-sheet.tsx, template-*-tab.tsx,
                badges.tsx, filter-select.tsx, section-guard.tsx
   pages/       templates, template-editor (nuevo/existente), layouts, messages (ledger), broadcast, content-home
-  i18n/        catálogos es/en, I18nProvider, useT
+  i18n/        namespace content (catalog-es/en, contentMessages), useContentT, contentText
   lib/         placeholders (análisis de {{clave}}), template-schema y broadcast-schema (zod), layout-preview,
-               use-cursor-pager, permissions, paths, format, problem
+               use-cursor-pager, permissions, paths, format (rangos de día), problem
   module.tsx   manifest KonnectereModule (defineModule)
 dev/           host de desarrollo (no se publica)
 scripts/       check-bundle-size.mjs, check-forbidden.mjs

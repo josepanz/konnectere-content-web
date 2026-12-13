@@ -12,7 +12,7 @@ import {
 import type { Announcement } from '../api/messaging-types';
 import { ContentForm } from '../components/content-form';
 import { ActiveBadge } from '../components/state-badges';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import {
   BLANK_CONTENT,
   fromAnnouncement,
@@ -24,7 +24,7 @@ import { PERM } from '../lib/permissions';
 import { isConflict, saveErrorMessage } from '../lib/save-error';
 
 export function NewAnnouncementPage() {
-  const t = useT();
+  const t = useContentT();
   const navigate = useNavigate();
   const create = useCreateAnnouncement();
   const [error, setError] = useState<string | undefined>();
@@ -32,7 +32,7 @@ export function NewAnnouncementPage() {
     setError(undefined);
     try {
       const created = await create.mutateAsync(toAnnouncementInput(values));
-      toast.success(t.mx.ann.created);
+      toast.success(t('mx.ann.created'));
       void navigate(contentPaths.announcementDetail(created.id));
     } catch (failure) {
       setError(saveErrorMessage(failure, t));
@@ -40,11 +40,11 @@ export function NewAnnouncementPage() {
   };
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title={t.mx.ann.newTitle} description={t.mx.ann.description} />
+      <PageHeader title={t('mx.ann.newTitle')} description={t('mx.ann.description')} />
       <ContentForm
         kind="announcement"
         defaults={BLANK_CONTENT}
-        submitLabel={t.mx.ann.create}
+        submitLabel={t('mx.ann.create')}
         submitting={create.isPending}
         error={error}
         onSubmit={(v) => void onSubmit(v)}
@@ -55,7 +55,7 @@ export function NewAnnouncementPage() {
 }
 
 function Toolbar({ a }: { a: Announcement }) {
-  const t = useT();
+  const t = useContentT();
   const navigate = useNavigate();
   const toggle = useToggleAnnouncement();
   const remove = useDeleteAnnouncement();
@@ -77,27 +77,27 @@ function Toolbar({ a }: { a: Announcement }) {
         onClick={() =>
           void run(
             () => toggle.mutateAsync({ id: a.id, version: a.version, active: !a.active }),
-            a.active ? t.mx.common.deactivated : t.mx.common.activated,
+            a.active ? t('mx.common.deactivated') : t('mx.common.activated'),
           )
         }
       >
-        {a.active ? t.mx.common.deactivate : t.mx.common.activate}
+        {a.active ? t('mx.common.deactivate') : t('mx.common.activate')}
       </Button>
       <ConfirmDialog
         trigger={
           <Button type="button" variant="destructive">
-            {t.common.delete}
+            {t('common.delete')}
           </Button>
         }
-        title={t.mx.ann.deleteTitle}
-        description={t.mx.ann.deleteDescription(a.title)}
-        confirmLabel={t.common.delete}
-        cancelLabel={t.common.cancel}
+        title={t('mx.ann.deleteTitle')}
+        description={t('mx.ann.deleteDescription', { title: a.title })}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
         onConfirm={() =>
           run(async () => {
             await remove.mutateAsync(a.id);
             void navigate(contentPaths.announcements);
-          }, t.mx.ann.deleted)
+          }, t('mx.ann.deleted'))
         }
       />
     </div>
@@ -113,7 +113,7 @@ function EditForm({
   onReload: (message: string) => void;
   notice?: string | undefined;
 }) {
-  const t = useT();
+  const t = useContentT();
   const update = useUpdateAnnouncement();
   const canWrite = usePermission(PERM.announcementsWrite);
   const [error, setError] = useState<string | undefined>();
@@ -124,7 +124,7 @@ function EditForm({
         id: announcement.id,
         patch: { ...toAnnouncementInput(values), version: announcement.version },
       });
-      toast.success(t.mx.ann.updated);
+      toast.success(t('mx.ann.updated'));
     } catch (failure) {
       setError(saveErrorMessage(failure, t));
       if (isConflict(failure)) onReload(saveErrorMessage(failure, t));
@@ -136,7 +136,7 @@ function EditForm({
       <ContentForm
         kind="announcement"
         defaults={fromAnnouncement(announcement)}
-        submitLabel={t.common.save}
+        submitLabel={t('common.save')}
         submitting={update.isPending}
         error={error ?? notice}
         onSubmit={(v) => void onSubmit(v)}
@@ -147,7 +147,7 @@ function EditForm({
 }
 
 export function AnnouncementDetailPage() {
-  const t = useT();
+  const t = useContentT();
   const { id } = useParams();
   const query = useAnnouncementDetail(id);
   const [generation, setGeneration] = useState(0);
@@ -155,15 +155,15 @@ export function AnnouncementDetailPage() {
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
-        title={query.data?.title ?? t.mx.ann.detailTitle}
-        description={t.mx.ann.description}
+        title={query.data?.title ?? t('mx.ann.detailTitle')}
+        description={t('mx.ann.description')}
       />
-      {query.isLoading ? <p role="status">{t.common.loading}</p> : null}
+      {query.isLoading ? <p role="status">{t('common.loading')}</p> : null}
       {query.isError ? (
         <ErrorState
-          description={t.common.loadError}
+          description={t('common.loadError')}
           onRetry={() => void query.refetch()}
-          retryLabel={t.common.retry}
+          retryLabel={t('common.retry')}
         />
       ) : null}
       {query.data ? (

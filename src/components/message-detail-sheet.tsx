@@ -13,8 +13,8 @@ import {
 import type { ReactNode } from 'react';
 import { useMessageDetail } from '../api/hooks';
 import type { MessageDetail } from '../api/types';
-import { useT } from '../i18n/i18n';
-import { formatDateTime } from '../lib/format';
+import { useContentT, useFormatDateTime } from '../i18n/use-content-t';
+
 import { PERM } from '../lib/permissions';
 import { ChannelBadge, StatusBadge } from './badges';
 import { HtmlPreview } from './html-preview';
@@ -60,19 +60,20 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Timeline({ message }: { message: MessageDetail }) {
-  const t = useT();
+  const t = useContentT();
+  const formatDateTime = useFormatDateTime();
   return (
     <ol
-      aria-label={t.ledger.detail.timeline}
+      aria-label={t('ledger.detail.timeline')}
       className="flex flex-col gap-3 border-l border-border pl-4"
     >
       <li>
-        <p className="text-sm font-medium">{t.ledger.detail.created}</p>
+        <p className="text-sm font-medium">{t('ledger.detail.created')}</p>
         <p className="text-xs text-muted-foreground">{formatDateTime(message.createdAt)}</p>
       </li>
       <li>
         <p className="flex items-center gap-2 text-sm font-medium">
-          {t.ledger.detail.updated} <StatusBadge status={message.status} />
+          {t('ledger.detail.updated')} <StatusBadge status={message.status} />
         </p>
         <p className="text-xs text-muted-foreground">{formatDateTime(message.updatedAt)}</p>
         {message.error ? <p className="text-xs text-destructive">{message.error}</p> : null}
@@ -82,42 +83,42 @@ function Timeline({ message }: { message: MessageDetail }) {
 }
 
 function ContentSection({ message }: { message: MessageDetail }) {
-  const t = useT();
+  const t = useContentT();
   const canRead = usePermission(PERM.messagesReadContent);
   if (!canRead) {
     return (
       <Alert variant="warning" role="note">
-        <AlertDescription>{t.ledger.detail.noPermission}</AlertDescription>
+        <AlertDescription>{t('ledger.detail.noPermission')}</AlertDescription>
       </Alert>
     );
   }
   if (!message.hasContent) {
-    return <p className="text-sm text-muted-foreground">{t.ledger.detail.noContent}</p>;
+    return <p className="text-sm text-muted-foreground">{t('ledger.detail.noContent')}</p>;
   }
   if (message.content === undefined) {
-    return <p className="text-sm text-muted-foreground">{t.ledger.detail.expired}</p>;
+    return <p className="text-sm text-muted-foreground">{t('ledger.detail.expired')}</p>;
   }
   const content = parseAuditedContent(message.content);
   return (
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
-        {content.to ? <Row label={t.ledger.detail.contentTo}>{content.to}</Row> : null}
+        {content.to ? <Row label={t('ledger.detail.contentTo')}>{content.to}</Row> : null}
         {content.userIds ? (
-          <Row label={t.ledger.detail.contentUsers}>{content.userIds.join(', ')}</Row>
+          <Row label={t('ledger.detail.contentUsers')}>{content.userIds.join(', ')}</Row>
         ) : null}
         {content.subject ? (
-          <Row label={t.ledger.detail.contentSubject}>{content.subject}</Row>
+          <Row label={t('ledger.detail.contentSubject')}>{content.subject}</Row>
         ) : null}
       </dl>
       {content.html ? (
         <div className="flex flex-col gap-1.5">
-          <h4 className="text-sm font-medium">{t.ledger.detail.contentHtml}</h4>
-          <HtmlPreview html={content.html} title={t.ledger.detail.contentFrameTitle} />
+          <h4 className="text-sm font-medium">{t('ledger.detail.contentHtml')}</h4>
+          <HtmlPreview html={content.html} title={t('ledger.detail.contentFrameTitle')} />
         </div>
       ) : null}
       {content.text ? (
         <div className="flex flex-col gap-1.5">
-          <h4 className="text-sm font-medium">{t.ledger.detail.contentText}</h4>
+          <h4 className="text-sm font-medium">{t('ledger.detail.contentText')}</h4>
           <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{content.text}</pre>
         </div>
       ) : null}
@@ -128,7 +129,8 @@ function ContentSection({ message }: { message: MessageDetail }) {
 type DetailQuery = ReturnType<typeof useMessageDetail>;
 
 function DetailBody({ query }: { query: DetailQuery }) {
-  const t = useT();
+  const t = useContentT();
+  const formatDateTime = useFormatDateTime();
   const message = query.data;
   if (query.isLoading) {
     return (
@@ -141,9 +143,9 @@ function DetailBody({ query }: { query: DetailQuery }) {
   if (query.isError || !message) {
     return (
       <ErrorState
-        description={t.ledger.detail.loadError}
+        description={t('ledger.detail.loadError')}
         onRetry={() => void query.refetch()}
-        retryLabel={t.common.retry}
+        retryLabel={t('common.retry')}
       />
     );
   }
@@ -151,33 +153,33 @@ function DetailBody({ query }: { query: DetailQuery }) {
     <>
       <section aria-labelledby="msg-meta" className="flex flex-col gap-2">
         <h3 id="msg-meta" className="text-sm font-semibold">
-          {t.ledger.detail.metadata}
+          {t('ledger.detail.metadata')}
         </h3>
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
-          <Row label={t.ledger.detail.id}>{message.id}</Row>
-          <Row label={t.ledger.detail.channel}>
+          <Row label={t('ledger.detail.id')}>{message.id}</Row>
+          <Row label={t('ledger.detail.channel')}>
             <ChannelBadge channel={message.channel} />
           </Row>
-          <Row label={t.ledger.detail.provider}>{message.provider ?? '—'}</Row>
-          <Row label={t.ledger.detail.source}>{message.sourceService}</Row>
-          <Row label={t.ledger.detail.userReference}>{message.userReference ?? '—'}</Row>
-          <Row label={t.ledger.detail.requestId}>{message.requestId ?? '—'}</Row>
-          <Row label={t.ledger.detail.recipient}>{message.recipient ?? '—'}</Row>
-          <Row label={t.ledger.detail.template}>{message.templateKey ?? '—'}</Row>
-          <Row label={t.ledger.detail.policy}>{message.contentPolicy}</Row>
-          <Row label={t.ledger.detail.expires}>{formatDateTime(message.contentExpiresAt)}</Row>
-          {message.error ? <Row label={t.ledger.detail.error}>{message.error}</Row> : null}
+          <Row label={t('ledger.detail.provider')}>{message.provider ?? '—'}</Row>
+          <Row label={t('ledger.detail.source')}>{message.sourceService}</Row>
+          <Row label={t('ledger.detail.userReference')}>{message.userReference ?? '—'}</Row>
+          <Row label={t('ledger.detail.requestId')}>{message.requestId ?? '—'}</Row>
+          <Row label={t('ledger.detail.recipient')}>{message.recipient ?? '—'}</Row>
+          <Row label={t('ledger.detail.template')}>{message.templateKey ?? '—'}</Row>
+          <Row label={t('ledger.detail.policy')}>{message.contentPolicy}</Row>
+          <Row label={t('ledger.detail.expires')}>{formatDateTime(message.contentExpiresAt)}</Row>
+          {message.error ? <Row label={t('ledger.detail.error')}>{message.error}</Row> : null}
         </dl>
       </section>
       <section aria-labelledby="msg-timeline" className="flex flex-col gap-2">
         <h3 id="msg-timeline" className="text-sm font-semibold">
-          {t.ledger.detail.timeline}
+          {t('ledger.detail.timeline')}
         </h3>
         <Timeline message={message} />
       </section>
       <section aria-labelledby="msg-content" className="flex flex-col gap-2">
         <h3 id="msg-content" className="text-sm font-semibold">
-          {t.ledger.detail.content}
+          {t('ledger.detail.content')}
         </h3>
         <ContentSection message={message} />
       </section>
@@ -192,14 +194,14 @@ export interface MessageDetailSheetProps {
 
 /** Detalle de un mensaje del ledger en un Sheet: metadatos, estados y contenido (sólo con permiso). */
 export function MessageDetailSheet({ messageId, onClose }: MessageDetailSheetProps) {
-  const t = useT();
+  const t = useContentT();
   const query = useMessageDetail(messageId);
   return (
     <Sheet open={messageId !== undefined} onOpenChange={(open) => (open ? undefined : onClose())}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>{t.ledger.detail.title}</SheetTitle>
-          <SheetDescription>{t.ledger.detail.description}</SheetDescription>
+          <SheetTitle>{t('ledger.detail.title')}</SheetTitle>
+          <SheetDescription>{t('ledger.detail.description')}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-6 px-4 pb-6">
           <DetailBody query={query} />

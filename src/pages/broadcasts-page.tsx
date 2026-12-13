@@ -15,8 +15,8 @@ import { useBroadcastList } from '../api/messaging-hooks';
 import { BROADCAST_STATUSES, type Broadcast, type BroadcastStatus } from '../api/messaging-types';
 import { FilterSelect } from '../components/filter-select';
 import { ActiveBadge, BroadcastStatusBadge } from '../components/state-badges';
-import { useT } from '../i18n/i18n';
-import { formatDateTime } from '../lib/format';
+import { useContentT, useFormatDateTime } from '../i18n/use-content-t';
+
 import { contentPaths } from '../lib/paths';
 import { PERM } from '../lib/permissions';
 import { PAGE_SIZE, useCursorPager, useDebouncedValue } from '../lib/use-cursor-pager';
@@ -24,13 +24,14 @@ import { PAGE_SIZE, useCursorPager, useDebouncedValue } from '../lib/use-cursor-
 const col = createDataTableColumns<Broadcast>();
 
 function useColumns() {
-  const t = useT();
+  const t = useContentT();
+  const formatDateTime = useFormatDateTime();
   return useMemo<DataTableColumn<Broadcast>[]>(
     () =>
       col.columns([
         col.display({
           id: 'title',
-          header: t.mx.bc.columns.title,
+          header: t('mx.bc.columns.title'),
           cell: ({ row }) => (
             <Link
               className="font-medium text-primary hover:underline"
@@ -42,38 +43,38 @@ function useColumns() {
         }),
         col.display({
           id: 'status',
-          header: t.mx.bc.columns.status,
+          header: t('mx.bc.columns.status'),
           cell: ({ row }) => <BroadcastStatusBadge status={row.original.status} />,
         }),
         col.display({
           id: 'active',
-          header: t.mx.bc.columns.active,
+          header: t('mx.bc.columns.active'),
           cell: ({ row }) => (
             <ActiveBadge active={row.original.active} deleted={row.original.deletedAt !== null} />
           ),
         }),
         col.display({
           id: 'target',
-          header: t.mx.bc.columns.target,
-          cell: ({ row }) => t.mx.target.types[row.original.target.type],
+          header: t('mx.bc.columns.target'),
+          cell: ({ row }) => t(`mx.target.types.${row.original.target.type}`),
         }),
         col.display({
           id: 'publishAt',
-          header: t.mx.bc.columns.publishAt,
+          header: t('mx.bc.columns.publishAt'),
           cell: ({ row }) => formatDateTime(row.original.publishAt),
         }),
         col.display({
           id: 'recipients',
-          header: t.mx.bc.columns.recipients,
+          header: t('mx.bc.columns.recipients'),
           cell: ({ row }) => (row.original.status === 'SENT' ? row.original.recipients : '—'),
         }),
         col.display({
           id: 'author',
-          header: t.mx.bc.columns.author,
+          header: t('mx.bc.columns.author'),
           cell: ({ row }) => row.original.createdBy,
         }),
       ]),
-    [t],
+    [t, formatDateTime],
   );
 }
 
@@ -99,34 +100,37 @@ function useBroadcastFilters() {
 }
 
 function FilterBar({ f }: { f: ReturnType<typeof useBroadcastFilters> }) {
-  const t = useT();
+  const t = useContentT();
   const hasFilters = Boolean(f.status ?? f.active ?? f.deleted) || f.q !== '';
   return (
     <form
       className="flex flex-wrap items-end gap-3"
       role="search"
-      aria-label={t.mx.bc.title}
+      aria-label={t('mx.bc.title')}
       onSubmit={(e) => e.preventDefault()}
     >
       <FilterSelect
-        label={t.mx.bc.filters.status}
-        allLabel={t.common.all}
+        label={t('mx.bc.filters.status')}
+        allLabel={t('common.all')}
         value={f.status}
-        options={BROADCAST_STATUSES.map((value) => ({ value, label: t.mx.bc.statuses[value] }))}
+        options={BROADCAST_STATUSES.map((value) => ({
+          value,
+          label: t(`mx.bc.statuses.${value}`),
+        }))}
         onChange={f.setStatus}
       />
       <FilterSelect
-        label={t.mx.bc.filters.active}
-        allLabel={t.common.all}
+        label={t('mx.bc.filters.active')}
+        allLabel={t('common.all')}
         value={f.active}
         options={[
-          { value: 'true' as const, label: t.mx.common.active },
-          { value: 'false' as const, label: t.mx.common.inactive },
+          { value: 'true' as const, label: t('mx.common.active') },
+          { value: 'false' as const, label: t('mx.common.inactive') },
         ]}
         onChange={f.setActive}
       />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="bc-q">{t.mx.bc.filters.search}</Label>
+        <Label htmlFor="bc-q">{t('mx.bc.filters.search')}</Label>
         <Input id="bc-q" value={f.q} maxLength={100} onChange={(e) => f.setQ(e.target.value)} />
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -135,11 +139,11 @@ function FilterBar({ f }: { f: ReturnType<typeof useBroadcastFilters> }) {
           checked={f.deleted}
           onChange={(e) => f.setDeleted(e.target.checked)}
         />
-        {t.mx.bc.filters.deleted}
+        {t('mx.bc.filters.deleted')}
       </label>
       {hasFilters ? (
         <Button type="button" variant="ghost" onClick={f.clear}>
-          {t.mx.bc.filters.clear}
+          {t('mx.bc.filters.clear')}
         </Button>
       ) : null}
     </form>
@@ -147,7 +151,7 @@ function FilterBar({ f }: { f: ReturnType<typeof useBroadcastFilters> }) {
 }
 
 export function BroadcastsPage() {
-  const t = useT();
+  const t = useContentT();
   const canWrite = usePermission(PERM.broadcastsWrite);
   const f = useBroadcastFilters();
   const pager = useCursorPager(JSON.stringify(f.params));
@@ -163,27 +167,27 @@ export function BroadcastsPage() {
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
-        title={t.mx.bc.title}
-        description={t.mx.bc.description}
+        title={t('mx.bc.title')}
+        description={t('mx.bc.description')}
         actions={
           canWrite ? (
             <Button asChild>
-              <Link to={contentPaths.newBroadcast}>{t.mx.bc.create}</Link>
+              <Link to={contentPaths.newBroadcast}>{t('mx.bc.create')}</Link>
             </Button>
           ) : undefined
         }
       />
       <FilterBar f={f} />
       <DataTable<Broadcast>
-        aria-label={t.mx.bc.title}
+        aria-label={t('mx.bc.title')}
         columns={columns}
         data={rows}
         getRowId={(row) => row.id}
         loading={query.isLoading}
-        error={query.isError ? t.common.loadError : undefined}
+        error={query.isError ? t('common.loadError') : undefined}
         onRetry={() => void query.refetch()}
-        emptyTitle={t.mx.bc.emptyTitle}
-        emptyDescription={t.mx.bc.emptyDescription}
+        emptyTitle={t('mx.bc.emptyTitle')}
+        emptyDescription={t('mx.bc.emptyDescription')}
         manualPagination
         manualSorting
         manualFiltering

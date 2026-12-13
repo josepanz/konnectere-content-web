@@ -41,9 +41,9 @@ env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
 {
   "dependencies": {
     "@konnectere/content-web": "npm:@josepanz/konnectere-content-web@^1.0.0",
-    "@konnectere/auth-web": "npm:@josepanz/konnectere-auth-web@^1.0.1",
+    "@konnectere/auth-web": "npm:@josepanz/konnectere-auth-web@^1.1.0",
     "@konnectere/contracts": "npm:@josepanz/konnectere-contracts@^1.3.1",
-    "@konnectere/ui": "npm:@josepanz/konnectere-ui@^1.0.1",
+    "@konnectere/ui": "npm:@josepanz/konnectere-ui@^1.1.0",
     "@tanstack/react-query": "^5.0.0",
     "@tanstack/react-table": "^9.3.0",
     "react": "^19.2.0",
@@ -125,8 +125,7 @@ ni `allow-same-origin`) con una CSP restrictiva; **nunca** con `dangerouslySetIn
 
 ## i18n
 
-Catálogos `es` (por defecto) y `en` en `src/i18n/messages.ts`. El locale sale de `ctx.i18n.locale` (vía `init`) o de
-`<I18nProvider locale="en">`. Un test garantiza que ambos catálogos tengan las mismas claves.
+Todos los textos y aria-labels pasan por el namespace `content` (`es` por defecto, `en`) de `@konnectere/ui` (>= 1.1.0): claves planas `seccion.clave` en `src/i18n/catalog-es.ts` y `catalog-en.ts`, registradas con `defineMessages` (`contentMessages`). El idioma lo resuelve el `I18nProvider` de ui que monta el shell (sin provider, `es`); la navegación del manifest usa `ctx.i18n.locale`. Fechas con `useI18n`. Un test exige paridad de claves y placeholders. Detalle en [docs/guide/i18n.md](./docs/guide/i18n.md).
 
 ## Desarrollo standalone
 

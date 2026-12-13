@@ -1,15 +1,13 @@
 import { createEventBus, moduleSchema, type HttpClient } from '@konnectere/contracts';
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createContentClient, DEFAULT_CONTENT_BASE_URL } from './api/client';
 import { getContentClient, setModuleHttp } from './api/default-client';
-import { I18nProvider, messagesFor, setLocale, useT } from './i18n/i18n';
-import { en, es } from './i18n/messages';
+import { contentText, setLocale } from './i18n/i18n';
 import contentModule, { contentModule as named } from './index';
 import { ALL_PERMISSIONS } from './lib/permissions';
 import { ContentHome } from './pages/content-home';
-import { bff } from './test/bff';
 import { renderWithProviders } from './test/render';
 import { setupBffServer } from './test/setup-msw';
 
@@ -90,7 +88,7 @@ describe('contentModule', () => {
     });
     await getContentClient().templates.list();
     expect(mocks.get).toHaveBeenCalledWith('/admin/templates', { query: {} });
-    expect(messagesFor('en').nav.content).toBe('Content');
+    expect(contentText('en', 'nav.content')).toBe('Content');
     setModuleHttp(undefined);
     setLocale(undefined);
     expect(getContentClient().baseUrl).toBe(DEFAULT_CONTENT_BASE_URL);
@@ -106,9 +104,11 @@ describe('contentModule', () => {
     };
     await contentModule.init?.({ ...ctx, i18n: { locale: 'en' } });
     expect(contentModule.navigation[0]?.label).toBe('Content');
-    expect(contentModule.navigation[0]?.children?.[0]?.label).toBe(messagesFor('en').nav.templates);
+    expect(contentModule.navigation[0]?.children?.[0]?.label).toBe(
+      contentText('en', 'nav.templates'),
+    );
     await contentModule.init?.(ctx);
-    expect(contentModule.navigation[0]?.label).toBe(messagesFor('es').nav.content);
+    expect(contentModule.navigation[0]?.label).toBe(contentText('es', 'nav.content'));
     setModuleHttp(undefined);
     setLocale(undefined);
   });
@@ -166,63 +166,6 @@ describe('ContentHome', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'no tiene permisos sobre ningún apartado',
     );
-  });
-});
-
-describe('i18n', () => {
-  it('es y en tienen las mismas claves', () => {
-    const shape = (value: unknown): unknown =>
-      typeof value === 'object' && value !== null
-        ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)]))
-        : typeof value;
-    expect(shape(en)).toEqual(shape(es));
-  });
-  it('messagesFor resuelve regiones y cae en es', () => {
-    expect(messagesFor('en-US')).toBe(en);
-    expect(messagesFor('fr')).toBe(es);
-  });
-  it('I18nProvider tiene prioridad sobre el locale global', () => {
-    function Probe() {
-      return <p>{useT().nav.messages}</p>;
-    }
-    setLocale('es');
-    const view = renderWithProviders(
-      <I18nProvider locale="en">
-        <Probe />
-      </I18nProvider>,
-    );
-    expect(screen.getByText('Messages')).toBeInTheDocument();
-    view.unmount();
-    renderWithProviders(<Probe />);
-    expect(screen.getByText('Mensajes')).toBeInTheDocument();
-  });
-  it('useT es reactivo: setLocale re-renderiza a los componentes montados', () => {
-    function Probe() {
-      return <p>{useT().nav.messages}</p>;
-    }
-    setLocale('es');
-    renderWithProviders(<Probe />);
-    expect(screen.getByText('Mensajes')).toBeInTheDocument();
-    act(() => setLocale('en'));
-    expect(screen.getByText('Messages')).toBeInTheDocument();
-    act(() => setLocale(undefined));
-    expect(screen.getByText('Mensajes')).toBeInTheDocument();
-  });
-  it('los mensajes con funciones se formatean', () => {
-    expect(es.editor.title('welcome', 2)).toBe('welcome · v2');
-    expect(en.broadcast.confirm.toUsers(3)).toContain('3');
-    for (const kind of ['unclosed', 'strayClose', 'invalidKey', 'empty'] as const) {
-      expect(en.editor.errors[kind]('x')).toContain('x');
-    }
-    expect(en.editor.preview.meta('en')).toContain('en');
-    expect(en.broadcast.result.recipientsCount(1)).toContain('1');
-    expect(es.broadcast.result.recipientsCount(5)).toContain('5');
-    expect(en.editor.savedNewVersion(2)).toContain('2');
-    expect(en.templates.open('k')).toContain('k');
-    expect(en.ledger.open('m')).toContain('m');
-    expect(en.layouts.editTitle('b')).toContain('b');
-    expect(en.broadcast.confirm.toPermission('p')).toContain('p');
-    expect(bff.messages.length).toBeGreaterThan(0);
   });
 });
 

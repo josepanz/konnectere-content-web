@@ -1,8 +1,7 @@
 import { defineModule, type KonnectereModule, type NavItem } from '@konnectere/contracts';
 import { setModuleHttp } from './api/default-client';
 import { guarded } from './components/section-guard';
-import { DEFAULT_LOCALE, messagesFor, setLocale } from './i18n/i18n';
-import type { Messages } from './i18n/messages';
+import { DEFAULT_LOCALE, contentText, setLocale } from './i18n/i18n';
 import { CONTENT_BASE_PATH, contentPaths } from './lib/paths';
 import { ALL_PERMISSIONS, PERM } from './lib/permissions';
 import { AnnouncementsPage } from './pages/announcements-page';
@@ -21,18 +20,19 @@ import { TemplatesPage } from './pages/templates-page';
 import { RequireAuth } from '@konnectere/auth-web';
 
 /** Árbol de navegación con las etiquetas del catálogo `t` (los ids, rutas y permisos no cambian). */
-function buildNavigation(t: Messages): NavItem[] {
+function buildNavigation(locale: string): NavItem[] {
+  const t = (key: string) => contentText(locale, key);
   return [
     {
       id: 'content',
-      label: t.nav.content,
+      label: t('nav.content'),
       path: contentPaths.templates,
       icon: 'mail',
       order: 300,
       children: [
         {
           id: 'content-templates',
-          label: t.nav.templates,
+          label: t('nav.templates'),
           path: contentPaths.templates,
           icon: 'file-text',
           order: 1,
@@ -40,7 +40,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'content-layouts',
-          label: t.nav.layouts,
+          label: t('nav.layouts'),
           path: contentPaths.layouts,
           icon: 'dashboard',
           order: 2,
@@ -48,7 +48,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'content-messages',
-          label: t.nav.messages,
+          label: t('nav.messages'),
           path: contentPaths.messages,
           icon: 'search',
           order: 3,
@@ -56,7 +56,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'content-broadcast',
-          label: t.nav.broadcast,
+          label: t('nav.broadcast'),
           path: contentPaths.broadcast,
           icon: 'bell',
           order: 4,
@@ -64,7 +64,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'content-broadcasts',
-          label: t.nav.broadcasts,
+          label: t('nav.broadcasts'),
           path: contentPaths.broadcasts,
           icon: 'bell',
           order: 5,
@@ -72,7 +72,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'content-announcements',
-          label: t.nav.announcements,
+          label: t('nav.announcements'),
           path: contentPaths.announcements,
           icon: 'bell',
           order: 6,
@@ -80,7 +80,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'content-events',
-          label: t.nav.events,
+          label: t('nav.events'),
           path: contentPaths.events,
           icon: 'dashboard',
           order: 7,
@@ -103,7 +103,7 @@ export const contentModule: KonnectereModule = defineModule({
   version: __CONTENT_WEB_VERSION__,
   basePath: CONTENT_BASE_PATH,
   permissions: ALL_PERMISSIONS,
-  navigation: buildNavigation(messagesFor(DEFAULT_LOCALE)),
+  navigation: buildNavigation(DEFAULT_LOCALE),
   routes: {
     private: [
       {
@@ -154,7 +154,7 @@ export const contentModule: KonnectereModule = defineModule({
     contentModule.navigation.splice(
       0,
       contentModule.navigation.length,
-      ...buildNavigation(messagesFor(ctx.i18n?.locale ?? DEFAULT_LOCALE)),
+      ...buildNavigation(ctx.i18n?.locale ?? DEFAULT_LOCALE),
     );
   },
 });

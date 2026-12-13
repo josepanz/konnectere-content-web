@@ -1,6 +1,6 @@
 import { Badge } from '@konnectere/ui';
 import type { Channel, MessageStatus } from '../api/types';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 
 const STATUS_VARIANT = {
   PENDING: 'info',
@@ -10,11 +10,11 @@ const STATUS_VARIANT = {
 } as const satisfies Record<MessageStatus, 'info' | 'success' | 'destructive' | 'warning'>;
 
 export function StatusBadge({ status }: { status: MessageStatus }) {
-  const t = useT();
-  return <Badge variant={STATUS_VARIANT[status]}>{t.statuses[status]}</Badge>;
+  const t = useContentT();
+  return <Badge variant={STATUS_VARIANT[status]}>{t(`statuses.${status}`)}</Badge>;
 }
 
 export function ChannelBadge({ channel }: { channel: Channel }) {
-  const t = useT();
-  return <Badge variant="outline">{t.channels[channel]}</Badge>;
+  const t = useContentT();
+  return <Badge variant="outline">{t(`channels.${channel}`)}</Badge>;
 }
