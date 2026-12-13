@@ -9,10 +9,10 @@ desarrollo (variables de entorno leídas por `vite.dev.config.ts`).
 
 `contentModule.init` (en `src/module.tsx`) recibe el `ModuleContext` del host y usa sólo dos campos:
 
-| Campo             | Uso                                                                                    | Si falta                                                       |
-| ----------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `ctx.http`        | Cliente HTTP para todas las llamadas (`setModuleHttp` en `src/api/default-client.ts`). | El cliente usa `DEFAULT_CONTENT_BASE_URL` (`/api/content/v1`). |
-| `ctx.i18n.locale` | Locale de los mensajes (`setLocale` en `src/i18n/i18n.tsx`).                           | Se usa `es` (`DEFAULT_LOCALE`).                                |
+| Campo             | Uso                                                                                                                                   | Si falta                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `ctx.http`        | Cliente HTTP para todas las llamadas (`setModuleHttp` en `src/api/default-client.ts`).                                                | El cliente usa `DEFAULT_CONTENT_BASE_URL` (`/api/content/v1`). |
+| `ctx.i18n.locale` | Locale de la navegación del manifest (`setLocale` en `src/i18n/i18n.ts`). Los textos de las pantallas salen del `I18nProvider` de ui. | Se usa `es` (`DEFAULT_LOCALE`).                                |
 
 Si el host no llama `init`, el módulo funciona igual con el default de `ctx.http`. Esto aplica a `getContentClient()`
 y al locale. Ejemplo mínimo de llamada desde un host:
@@ -35,7 +35,7 @@ Constantes de código (no son variables de entorno):
 | -------------------------- | ----------------- | ----------------------------- |
 | `CONTENT_BASE_PATH`        | `/content`        | `src/lib/paths.ts`            |
 | `DEFAULT_CONTENT_BASE_URL` | `/api/content/v1` | `src/api/client.ts`           |
-| `DEFAULT_LOCALE`           | `es`              | `src/i18n/i18n.tsx`           |
+| `DEFAULT_LOCALE`           | `es`              | `src/i18n/i18n.ts`            |
 | `MAX_USERS` (difusión)     | `1000`            | `src/lib/broadcast-schema.ts` |
 | `PAGE_SIZE` (ledger)       | `25`              | `src/lib/use-cursor-pager.ts` |
 
