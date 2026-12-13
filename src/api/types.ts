@@ -84,12 +84,17 @@ export interface Layout {
   primaryColor: string;
   backgroundColor: string;
   textColor: string;
+  /** Concurrencia optimista: el servidor exige la versión leída para reemplazar o editar (428 sin ella, 409 si cambió). */
+  version: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export type LayoutInput = Omit<Layout, 'id' | 'createdAt' | 'updatedAt'>;
-export type LayoutPatch = Partial<Omit<LayoutInput, 'brandId'>>;
+/** `version` sólo se envía al reemplazar el layout existente de la marca. */
+export type LayoutInput = Omit<Layout, 'id' | 'version' | 'createdAt' | 'updatedAt'> & {
+  version?: number;
+};
+export type LayoutPatch = Partial<Omit<LayoutInput, 'brandId'>> & { version: number };
 
 export interface MessageSummary {
   id: string;

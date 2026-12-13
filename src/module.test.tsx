@@ -1,5 +1,5 @@
 import { createEventBus, moduleSchema, type HttpClient } from '@konnectere/contracts';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createContentClient, DEFAULT_CONTENT_BASE_URL } from './api/client';
@@ -82,6 +82,23 @@ describe('contentModule', () => {
     setModuleHttp(undefined);
     setLocale(undefined);
     expect(getContentClient().baseUrl).toBe(DEFAULT_CONTENT_BASE_URL);
+  });
+
+  it('init reconstruye la navegación según ctx.i18n.locale', async () => {
+    const { http } = fakeHttp();
+    const ctx = {
+      http,
+      env: {},
+      events: createEventBus(),
+      session: { current: () => null, can: () => false, subscribe: () => () => {} },
+    };
+    await contentModule.init?.({ ...ctx, i18n: { locale: 'en' } });
+    expect(contentModule.navigation[0]?.label).toBe('Content');
+    expect(contentModule.navigation[0]?.children?.[0]?.label).toBe(messagesFor('en').nav.templates);
+    await contentModule.init?.(ctx);
+    expect(contentModule.navigation[0]?.label).toBe(messagesFor('es').nav.content);
+    setModuleHttp(undefined);
+    setLocale(undefined);
   });
 
   it('cada ruta protegida niega el acceso sin el permiso (y exige escritura para crear)', async () => {
@@ -167,6 +184,18 @@ describe('i18n', () => {
     renderWithProviders(<Probe />);
     expect(screen.getByText('Mensajes')).toBeInTheDocument();
   });
+  it('useT es reactivo: setLocale re-renderiza a los componentes montados', () => {
+    function Probe() {
+      return <p>{useT().nav.messages}</p>;
+    }
+    setLocale('es');
+    renderWithProviders(<Probe />);
+    expect(screen.getByText('Mensajes')).toBeInTheDocument();
+    act(() => setLocale('en'));
+    expect(screen.getByText('Messages')).toBeInTheDocument();
+    act(() => setLocale(undefined));
+    expect(screen.getByText('Mensajes')).toBeInTheDocument();
+  });
   it('los mensajes con funciones se formatean', () => {
     expect(es.editor.title('welcome', 2)).toBe('welcome · v2');
     expect(en.broadcast.confirm.toUsers(3)).toContain('3');
@@ -218,8 +247,8 @@ describe('createContentClient', () => {
     await client.templates.remove('t');
     await client.layouts.remove('l');
     expect(mocks.delete).toHaveBeenCalledTimes(2);
-    await client.layouts.update('l', { name: 'x' });
-    expect(mocks.put).toHaveBeenLastCalledWith('/admin/layouts/l', { name: 'x' });
+    await client.layouts.update('l', { name: 'x', version: 3 });
+    expect(mocks.put).toHaveBeenLastCalledWith('/admin/layouts/l', { name: 'x', version: 3 });
   });
   it('por defecto usa /api/content/v1', () => {
     expect(createContentClient().baseUrl).toBe('/api/content/v1');

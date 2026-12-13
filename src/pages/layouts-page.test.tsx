@@ -13,6 +13,9 @@ describe('LayoutsPage', () => {
   it('lista layouts por marca', async () => {
     renderWithProviders(<LayoutsPage />);
     expect(await screen.findByRole('button', { name: 'default' })).toBeInTheDocument();
+    // La columna sólo elimina: su encabezado es "Acciones", no "Editar".
+    expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Editar' })).not.toBeInTheDocument();
     expect(screen.getByText('Konnectere')).toBeInTheDocument();
   });
 
@@ -43,9 +46,20 @@ describe('LayoutsPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(callsTo('PUT', '/admin/layouts/l-default')).toHaveLength(1));
     const body = callsTo('PUT', '/admin/layouts/l-default')[0]?.body;
-    expect(body).toMatchObject({ name: 'Nueva marca', primaryColor: '#2563eb' });
+    expect(body).toMatchObject({ name: 'Nueva marca', primaryColor: '#2563eb', version: 1 });
     expect(body).not.toHaveProperty('brandId');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('un conflicto de versión (409) se muestra y no cierra el editor', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LayoutsPage />);
+    await user.click(await screen.findByRole('button', { name: 'default' }));
+    const dialog = await screen.findByRole('dialog');
+    bff.layouts = [makeLayout({ version: 2 })]; // otro usuario guardó entretanto
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('crea un layout por marca con POST', async () => {
