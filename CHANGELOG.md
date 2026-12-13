@@ -1,3 +1,9 @@
+## [1.1.2-beta.3](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2-beta.2...v1.1.2-beta.3) (2026-12-13)
+
+### Bug Fixes
+
+* **content-web:** el guardado de layouts envia la version leida ([1420296](https://github.com/josepanz/konnectere-content-web/commit/1420296b1726e6c27201703e1275af1bf0928c15))
+
 ## [1.1.2-beta.2](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2-beta.1...v1.1.2-beta.2) (2026-12-13)
 
 ### Bug Fixes
