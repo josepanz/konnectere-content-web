@@ -247,8 +247,8 @@ describe('createContentClient', () => {
     await client.templates.remove('t');
     await client.layouts.remove('l');
     expect(mocks.delete).toHaveBeenCalledTimes(2);
-    await client.layouts.update('l', { name: 'x' });
-    expect(mocks.put).toHaveBeenLastCalledWith('/admin/layouts/l', { name: 'x' });
+    await client.layouts.update('l', { name: 'x', version: 3 });
+    expect(mocks.put).toHaveBeenLastCalledWith('/admin/layouts/l', { name: 'x', version: 3 });
   });
   it('por defecto usa /api/content/v1', () => {
     expect(createContentClient().baseUrl).toBe('/api/content/v1');

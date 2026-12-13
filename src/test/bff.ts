@@ -40,6 +40,7 @@ export function makeLayout(overrides: Partial<Layout> = {}): Layout {
     primaryColor: '#2563eb',
     backgroundColor: '#f4f4f5',
     textColor: '#18181b',
+    version: 1,
     createdAt: iso(1),
     updatedAt: iso(2),
     ...overrides,
@@ -287,9 +288,17 @@ export const handlers = [
   }),
   http.post(`${BASE}/admin/layouts`, async ({ request }) => {
     const call = await record(request);
-    const input = call.body as Omit<Layout, 'id' | 'createdAt' | 'updatedAt'>;
+    const { version, ...input } = call.body as Omit<Layout, 'id' | 'createdAt' | 'updatedAt'>;
     const existing = bff.layouts.findIndex((l) => l.brandId === input.brandId);
-    const layout = makeLayout({ ...input, id: bff.layouts[existing]?.id ?? `l-${bff.nextId++}` });
+    const current = bff.layouts[existing];
+    // Como content: reemplazar sin versión es 428 y con una desfasada 409.
+    if (current && version === undefined) return problem(428, 'Precondition Required');
+    if (current && version !== current.version) return problem(409, 'Conflict');
+    const layout = makeLayout({
+      ...input,
+      id: current?.id ?? `l-${bff.nextId++}`,
+      version: current ? current.version + 1 : 1,
+    });
     if (existing >= 0) bff.layouts[existing] = layout;
     else bff.layouts.push(layout);
     return HttpResponse.json(layout, { status: 201 });
@@ -299,7 +308,10 @@ export const handlers = [
     const index = bff.layouts.findIndex((l) => l.id === params['id']);
     const current = bff.layouts[index];
     if (!current) return problem(404, 'Not Found');
-    const updated = { ...current, ...(call.body as Partial<Layout>) };
+    const { version, ...patch } = call.body as Partial<Layout>;
+    if (version === undefined) return problem(428, 'Precondition Required');
+    if (version !== current.version) return problem(409, 'Conflict');
+    const updated = { ...current, ...patch, version: current.version + 1 };
     bff.layouts[index] = updated;
     return HttpResponse.json(updated);
   }),

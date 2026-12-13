@@ -268,7 +268,7 @@ function useLayoutForm(open: boolean, layout: Layout | undefined, onClose: () =>
 
   const onSubmit = form.handleSubmit(async (v) => {
     try {
-      await save.mutateAsync({ id: layout?.id, input: v });
+      await save.mutateAsync({ id: layout?.id, input: v, version: layout?.version });
       toast.success(t.layouts.saved);
       onClose();
     } catch (error) {
