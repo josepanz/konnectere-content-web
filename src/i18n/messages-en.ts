@@ -1,12 +1,18 @@
 import type { Messages } from './messages';
+import { mxEn } from './messages-mx-en';
 
 export const en: Messages = {
+  mx: mxEn,
   nav: {
     content: 'Content',
     templates: 'Templates',
     layouts: 'Layouts',
     messages: 'Messages',
     broadcast: 'Broadcast',
+    broadcasts: 'Broadcasts',
+    announcements: 'Login announcements',
+    events: 'Events',
+    preferences: 'Preferences',
   },
   common: {
     loading: 'Loading…',

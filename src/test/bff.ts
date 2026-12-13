@@ -1,5 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { mxHandlers } from './bff-mx';
+import { resetMx } from './bff-mx-data';
 import type { Layout, MessageDetail, MessageSummary, Template } from '../api/types';
 
 export const BASE = '/api/content/v1';
@@ -133,10 +135,11 @@ export function seed(): void {
 
 export function resetBff(): void {
   seed();
+  resetMx();
 }
 seed();
 
-async function record(request: Request): Promise<RecordedCall> {
+export async function record(request: Request): Promise<RecordedCall> {
   const url = new URL(request.url);
   let body: unknown;
   if (request.method !== 'GET' && request.method !== 'DELETE') {
@@ -371,4 +374,4 @@ export const handlers = [
   }),
 ];
 
-export const server = setupServer(...handlers);
+export const server = setupServer(...handlers, ...mxHandlers());
