@@ -1,3 +1,21 @@
+## [1.1.2-beta.3](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2-beta.2...v1.1.2-beta.3) (2026-12-13)
+
+### Bug Fixes
+
+* **content-web:** el guardado de layouts envia la version leida ([1420296](https://github.com/josepanz/konnectere-content-web/commit/1420296b1726e6c27201703e1275af1bf0928c15))
+
+## [1.1.2-beta.2](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2-beta.1...v1.1.2-beta.2) (2026-12-13)
+
+### Bug Fixes
+
+* **i18n:** la navegación sigue ctx.i18n.locale (se reconstruye en init) ([ed4bb7e](https://github.com/josepanz/konnectere-content-web/commit/ed4bb7e96ded3a397dccc9aa280ae837680016ac))
+
+## [1.1.2-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.1...v1.1.2-beta.1) (2026-12-13)
+
+### Bug Fixes
+
+* **content-web:** error de carga del editor, encabezado de acciones y useT reactivo ([ea717e3](https://github.com/josepanz/konnectere-content-web/commit/ea717e3ddef0fe9a64773d51233e1f85e61d8246))
+
 ## [1.1.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.0...v1.1.1) (2026-12-12)
 
 ### Bug Fixes

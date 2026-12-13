@@ -16,6 +16,7 @@ export const es = {
     save: 'Guardar',
     delete: 'Eliminar',
     edit: 'Editar',
+    actions: 'Acciones',
     close: 'Cerrar',
     back: 'Volver',
     search: 'Buscar…',
