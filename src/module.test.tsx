@@ -50,6 +50,15 @@ describe('contentModule', () => {
       'layouts',
       'messages',
       'broadcast',
+      'broadcasts',
+      'broadcasts/new',
+      'broadcasts/:id',
+      'broadcasts/:id/edit',
+      'announcements',
+      'announcements/new',
+      'announcements/:id',
+      'events',
+      'preferences',
     ]);
     for (const route of contentModule.routes.private)
       expect(route.path?.startsWith('/')).not.toBe(true);
@@ -63,6 +72,9 @@ describe('contentModule', () => {
       ['/content/layouts', 'content:templates.read'],
       ['/content/messages', 'content:messages.read'],
       ['/content/broadcast', 'content:notifications.send'],
+      ['/content/broadcasts', 'content:broadcasts.read'],
+      ['/content/announcements', 'content:announcements.read'],
+      ['/content/events', 'content:events.read'],
     ]);
     for (const child of group?.children ?? []) expect(child.icon).toBeTruthy();
   });
