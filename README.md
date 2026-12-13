@@ -15,6 +15,13 @@ MFE de administración del servicio de **comunicaciones** de Konnectere. Su BFF 
 httpOnly `knx_sid` y `X-CSRF-Token` en las mutaciones (lo resuelve `createFetchHttpClient` del contrato). Decisión de diseño:
 [ADR 0010](https://github.com/josepanz/konnectere-platform/blob/master/docs/adr/0010-servicio-de-contenido-y-notificaciones.md).
 
+## Documentación técnica
+
+- [Guía del módulo](./docs/guide/README.md): índice de la documentación.
+- [Pantallas y rutas](./docs/guide/pantallas.md): cada ruta con su permiso, acciones, endpoints del BFF y estados.
+- [Configuración](./docs/guide/configuracion.md): `init(ctx)`, variables de build y variables de desarrollo.
+- [Implementación](./docs/guide/implementacion.md): desarrollo, pruebas, build, integración al shell (npm y Module Federation) y canales.
+
 ## Instalación
 
 Paquete **privado** (GitHub Packages, ver [ADR 0006](https://github.com/josepanz/konnectere-platform/blob/master/docs/adr/0006-scope-npm-alias.md)).
