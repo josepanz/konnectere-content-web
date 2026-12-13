@@ -100,3 +100,14 @@ env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
 ```
 
 El `.npmrc` del repositorio sólo fija el registro del scope: `@josepanz:registry=https://npm.pkg.github.com`.
+
+## 6. Permisos de mensajería avanzada
+
+El manifest declara, además de los permisos existentes, `content:broadcasts.read|write`, `content:announcements.read|write` y
+`content:events.read|write` (`src/lib/permissions.ts`). `platform:admin` satisface todos. La ruta `/content/preferences` sólo
+exige sesión. El módulo no agrega variables de runtime ni de build: toda la configuración de mensajería (límite del CSV,
+hosts permitidos de `actionUrl`, storage de imágenes, tope diario máximo) vive en el BFF; ver
+`konnectere-content/docs/guide/configuracion.md`.
+
+Presupuesto de bundle: `bundle-budget.json` subió el tope de `lib (dist js)` a 82 KB gzip (antes 42.5 KB) por las pantallas y
+componentes nuevos; el remote sigue dentro de su presupuesto.

@@ -1,7 +1,7 @@
 # Guía de konnectere-content-web
 
 Documentación técnica del micro frontend de **contenido** del ecosistema Konnectere: plantillas de mensajes, layouts por
-marca, ledger de mensajes y difusión manual. Toda la información sale del código de este repositorio (`src/`, configs de
+marca, ledger de mensajes, difusión manual, broadcasts segmentados y programables, anuncios al login y catálogo de eventos. Toda la información sale del código de este repositorio (`src/`, configs de
 Vite, `package.json` y tests).
 
 | Documento                                | Qué cubre                                                                                          |
@@ -20,7 +20,8 @@ Documentos relacionados del repositorio:
 - **Módulo:** `contentModule` (`id: 'content'`, `basePath: '/content'`), default export de `src/module.tsx`.
 - **BFF:** servicio `konnectere-content`, prefijo `/api/content/v1`, rutas `admin/*`.
 - **Permisos:** `content:templates.read`, `content:templates.write`, `content:messages.read`,
-  `content:messages.read-content`, `content:notifications.send`. `platform:admin` satisface todos.
+  `content:messages.read-content`, `content:notifications.send`, `content:broadcasts.read|write`,
+  `content:announcements.read|write`, `content:events.read|write`. `platform:admin` satisface todos.
 - **Idioma:** catálogos `es` (por defecto) y `en`.
 
 ## Qué no hay en este repositorio

@@ -1,10 +1,17 @@
+import { mxEs } from './messages-mx-es';
+
 export const es = {
+  mx: mxEs,
   nav: {
     content: 'Contenido',
     templates: 'Plantillas',
     layouts: 'Layouts',
     messages: 'Mensajes',
     broadcast: 'Difusión',
+    broadcasts: 'Broadcasts',
+    announcements: 'Anuncios al login',
+    events: 'Eventos',
+    preferences: 'Preferencias',
   },
   common: {
     loading: 'Cargando…',

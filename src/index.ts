@@ -28,3 +28,24 @@ export { catalogs, en, es, type Messages } from './i18n/messages';
 export { CONTENT_BASE_PATH, contentPaths } from './lib/paths';
 export { ALL_PERMISSIONS, PERM } from './lib/permissions';
 export { analyzePlaceholders } from './lib/placeholders';
+export { ContentInboxProvider, type ContentInboxProviderProps } from './inbox/inbox-context';
+export { NotificationBell, type NotificationBellProps } from './inbox/notification-bell';
+export { LoginAnnouncements, type LoginAnnouncementsProps } from './inbox/login-announcements';
+export { NotificationPreferences } from './inbox/notification-preferences';
+export {
+  useInbox,
+  type InboxState,
+  type UseInboxOptions,
+  type StreamSource,
+} from './inbox/use-inbox';
+export { isSafeUrl } from './lib/safe-url';
+export type {
+  Announcement,
+  Broadcast,
+  EventDefinition,
+  InboxNotification,
+  PendingAnnouncement,
+  Selector,
+  Target,
+  TargetType,
+} from './api/messaging-types';

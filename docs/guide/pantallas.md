@@ -173,6 +173,82 @@ muestra sólo si la sesión la tiene:
   - Envío en curso: botón con `loading`.
   - Sin permiso: "Acceso denegado".
 
+## Mensajería avanzada (broadcasts, anuncios, eventos, preferencias)
+
+Estas pantallas consumen los endpoints `admin/broadcasts`, `admin/announcements`, `admin/events`, `admin/images` y
+`notifications/me/*` del BFF (ver `konnectere-content/docs/guide/endpoints.md`). La página legacy `/content/broadcast`
+(difusión rápida) se conserva sin cambios.
+
+| Ruta                           | Permiso                       | Qué muestra                                                                                         |
+| ------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `/content/broadcasts`          | `content:broadcasts.read`     | Lista con filtros (estado, activo, texto, eliminados), paginación por cursor y badges.              |
+| `/content/broadcasts/new`      | `content:broadcasts.write`    | Alta: contenido, destino jerárquico, CSV, programación, imagen y vista previa.                      |
+| `/content/broadcasts/:id`      | `content:broadcasts.read`     | Detalle: estado, métricas agregadas (entregadas/leídas), autoría; activar, desactivar, borrar.      |
+| `/content/broadcasts/:id/edit` | `content:broadcasts.write`    | Edición con `If-Match`. Ya enviado: sólo `expireAt`.                                                |
+| `/content/announcements`       | `content:announcements.read`  | Lista de anuncios al login (prioridad, tope diario, vigencia).                                      |
+| `/content/announcements/new`   | `content:announcements.write` | Alta (prioridad 0-100, tope diario 1-5, destino, vigencia, imagen).                                 |
+| `/content/announcements/:id`   | `content:announcements.read`  | Edición, activar/desactivar y borrado.                                                              |
+| `/content/events`              | `content:events.read`         | Catálogo de eventos de sistema; con `content:events.write`, alta/edición en hoja lateral y borrado. |
+| `/content/preferences`         | sólo sesión                   | Preferencias de canal del propio usuario (los eventos obligatorios vienen bloqueados).              |
+
+### Formulario de broadcast y anuncio
+
+- **Contenido:** título, cuerpo, severidad, categoría (broadcast), enlace, botón de acción (`actionLabel` + `actionUrl`,
+  van juntos). Las URLs se validan en cliente (`lib/safe-url.ts`): ruta relativa `/ruta` o `https:`; nunca `javascript:`,
+  `data:` ni `//host`. El BFF vuelve a validar contra `ACTION_URL_ALLOWED_HOSTS`.
+- **Destino:** `ALL`, `TENANT`, `GROUP`, `UNIT` o `USER`, con filas de selectores editables (cada tipo exige su campo;
+  tenant/grupo acotan). Más de 50 selectores (p. ej. de un CSV) se resumen en un contador. Permiso opcional: con destino y
+  permiso llega la intersección. El botón **Calcular alcance** llama a `recipients/preview` (no envía nada).
+- **CSV:** archivo con cabecera; el BFF valida y devuelve el reporte (válidas, duplicadas, inválidas con número de fila y
+  motivo, hasta 200). El usuario decide **Usar N destinatarios válidos**. Más filas que el límite (5000 por defecto): el BFF
+  responde 413 y se muestra el motivo.
+- **Programación:** `publishAt` (vacío = se envía ahora) y `expireAt`, con `datetime-local`; el vencimiento debe ser
+  posterior a la publicación.
+- **Imagen:** PNG/JPEG/WebP/GIF hasta 2 MB (validado en cliente y en el BFF). Se pide `admin/images/upload-url`, se sube con
+  `PUT` directo a la URL prefirmada y se envía el `imageKey`.
+- **Vista previa:** tarjeta con título, cuerpo, severidad y botón tal como se verá en el inbox.
+- **Errores:** `409` (el registro cambió) recarga la última versión y avisa; `428` pide recargar; `400/422` muestran el
+  `detail` del BFF.
+
+### Estados de un broadcast
+
+```mermaid
+stateDiagram-v2
+  [*] --> SCHEDULED: alta con publishAt futuro
+  [*] --> SENDING: alta inmediata (reclamo atómico)
+  SCHEDULED --> SENDING: scheduler (advisory lock)
+  SENDING --> SENT: notificaciones creadas
+  SENDING --> FAILED: resolver/DB falla
+  SENDING --> SCHEDULED: SENDING colgado (reencolado)
+  FAILED --> SCHEDULED: edición
+  SENT --> SENT: desactivar/activar (oculta/muestra), expireAt
+  SENT --> [*]: borrado lógico
+```
+
+### Alta de un broadcast con CSV, imagen y programación
+
+```mermaid
+sequenceDiagram
+  actor Admin
+  participant UI as content-web
+  participant BFF as content BFF
+  participant S3 as Storage (URL prefirmada)
+  Admin->>UI: completa contenido y elige destino
+  Admin->>UI: sube CSV
+  UI->>BFF: POST recipients/csv?type=UNIT (text/csv + CSRF)
+  BFF-->>UI: reporte (válidas / inválidas por fila)
+  Admin->>UI: "Usar N destinatarios válidos"
+  UI->>BFF: POST recipients/preview
+  BFF-->>UI: alcance estimado
+  Admin->>UI: elige imagen
+  UI->>BFF: POST admin/images/upload-url (tipo, tamaño)
+  BFF-->>UI: key + URL prefirmada + cabeceras
+  UI->>S3: PUT archivo
+  Admin->>UI: publishAt / expireAt y Crear
+  UI->>BFF: POST admin/broadcasts (imageKey, target, fechas)
+  BFF-->>UI: 201 (SCHEDULED o SENT); createdBy sale de la sesión
+```
+
 ## Caché y refresco
 
 Las consultas usan TanStack Query con claves `['knx', 'content', …]` (`src/api/hooks.ts`). Las mutaciones de plantillas y

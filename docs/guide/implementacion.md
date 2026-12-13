@@ -73,6 +73,12 @@ hecho.
 Archivos de test: `src/module.test.tsx`, `src/pages/*.test.tsx` (broadcast, layouts, mensajes, editor de plantillas,
 plantillas), `src/components/html-preview.test.tsx` y `src/lib/lib.test.ts`. No hay tests end-to-end en este repositorio.
 
+> Las pruebas de mensajería avanzada viven junto a cada pantalla (`*.test.tsx`), en `src/inbox/inbox.test.tsx` (campana con un
+> `EventSource` falso, backoff y polling, popups y preferencias), `src/api/messaging-client.test.ts` y en
+> `src/e2e/content-flows.e2e.test.tsx`, que monta las rutas reales del manifest con providers reales y un BFF simulado (MSW)
+> y recorre los flujos completos (broadcast programado con CSV e imagen, anuncio, evento). El BFF simulado de mensajería está
+> en `src/test/bff-mx.ts` y sus datos en `src/test/bff-mx-data.ts`.
+
 ## 5. Construir
 
 ```bash
@@ -197,6 +203,74 @@ flowchart TD
 
 Las rutas se protegen en dos niveles: el guard de la ruta (sección) y `usePermission` (acción). El BFF es la autoridad
 final: un permiso que falta en el BFF produce `problem+json` que la UI muestra como error.
+
+## 7b. Inbox del usuario final: componentes para el shell
+
+El MFE exporta tres componentes pensados para que **el shell** los monte (no forman parte de las rutas del módulo). Montarlos
+en el shell lo hace el orquestador del shell; este repositorio sólo los publica. El shell actual ya tiene su propio panel de
+notificaciones (`features/notifications`); estos componentes agregan lo que le falta: acción (`actionLabel`/`actionUrl`),
+imagen firmada, popups al login y preferencias.
+
+| Export                                  | Qué hace                                                                                             |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ContentInboxProvider`                  | Provee el cliente (`http` del `ModuleContext`, `baseUrl` y `locale` opcionales).                     |
+| `NotificationBell`                      | Campana con contador, lista, marcar leída/todas, eliminar; SSE con reconexión y polling de respaldo. |
+| `LoginAnnouncements`                    | Popup modal secuencial por prioridad; registra cada visualización (`POST .../shown`).                |
+| `NotificationPreferences`               | Preferencias de canal por evento; los obligatorios bloqueados.                                       |
+| `useInbox`, `isSafeUrl`, tipos públicos | Hook de estado del inbox y saneamiento de URLs.                                                      |
+
+```tsx
+import {
+  ContentInboxProvider,
+  LoginAnnouncements,
+  NotificationBell,
+} from '@konnectere/content-web';
+
+function Header({ http, locale, navigate }: Props) {
+  return (
+    <ContentInboxProvider http={http} locale={locale}>
+      <NotificationBell onNavigate={navigate} />
+      <LoginAnnouncements onNavigate={navigate} />
+    </ContentInboxProvider>
+  );
+}
+```
+
+- **SSE:** `EventSource(.../notifications/me/stream, { withCredentials: true })`. Eventos: `notification.created`,
+  `notification.read`, `unread-count`. Ante un error reconecta con backoff exponencial (1 s, 2 s, 4 s... máx. 30 s); tras
+  `maxRetries` (3) intentos seguidos sin datos cae a polling cada `pollMs` (30 s). Para tests se inyecta `createStream`.
+- **Saneamiento:** `actionUrl` y `link` sólo se renderizan si pasan `isSafeUrl`; la imagen llega como `imageUrl` firmada de
+  corta duración (la clave del objeto nunca sale del BFF).
+- **Logout y push:** antes de cerrar sesión, el shell debería llamar a `POST /push/subscriptions/unsubscribe`
+  (`scope: 'session' | 'device' | 'all'`), disponible en `client.inbox.unsubscribePush`.
+
+```mermaid
+sequenceDiagram
+  participant Bell as NotificationBell
+  participant BFF as content BFF
+  Bell->>BFF: GET notifications/me + unread-count
+  Bell->>BFF: GET notifications/me/stream (SSE)
+  BFF-->>Bell: unread-count
+  BFF-->>Bell: notification.created (con imageUrl y acción)
+  Note over Bell,BFF: error de red
+  Bell->>Bell: backoff 1s, 2s, 4s
+  Bell->>BFF: reconecta
+  Note over Bell,BFF: agota reintentos
+  Bell->>BFF: polling cada 30 s
+```
+
+```mermaid
+flowchart TD
+  A[Login] --> B[LoginAnnouncements: GET announcements/pending]
+  B --> C{hay pendientes?}
+  C -- no --> Z[nada]
+  C -- sí --> D[muestra el de mayor prioridad]
+  D --> E[POST announcements/:id/shown]
+  E --> F{más anuncios?}
+  F -- sí --> G[Siguiente] --> D
+  F -- no --> H[onDone]
+  E -. tope diario .-> I[el BFF ya no lo lista hoy]
+```
 
 ## 8. Canales de release
 
