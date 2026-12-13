@@ -22,7 +22,6 @@ export function ImageUpload({ value, onChange, existingPreview }: ImageUploadPro
   const t = useT();
   const id = useId();
   const upload = useUploadImage();
-  const [preview, setPreview] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
 
   const onFile = async (file: File | undefined) => {
@@ -33,13 +32,12 @@ export function ImageUpload({ value, onChange, existingPreview }: ImageUploadPro
       return setError(t.mx.image.tooBig(IMAGE_MAX_BYTES / 1_048_576));
     try {
       onChange(await upload.mutateAsync(file));
-      setPreview(typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : undefined);
     } catch (failure) {
       setError(problemDetail(failure) ?? t.mx.image.error);
     }
   };
 
-  const shown = safeImageSrc(preview ?? existingPreview);
+  const shown = safeImageSrc(existingPreview);
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t.mx.image.label}</Label>
@@ -63,14 +61,7 @@ export function ImageUpload({ value, onChange, existingPreview }: ImageUploadPro
             <img src={shown} alt={t.mx.image.alt} className="max-h-24 rounded border" />
           ) : null}
           <span className="text-xs text-muted-foreground">{t.mx.image.attached}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              onChange('');
-              setPreview(undefined);
-            }}
-          >
+          <Button type="button" variant="ghost" onClick={() => onChange('')}>
             {t.mx.image.remove}
           </Button>
         </div>
