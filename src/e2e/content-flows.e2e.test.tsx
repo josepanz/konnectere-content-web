@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRoutes, type RouteObject } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { I18nProvider } from '../i18n/i18n';
+import { I18nProvider } from '@konnectere/ui';
 import contentModule from '../module';
 import { callsTo } from '../test/bff';
 import { mx } from '../test/bff-mx-data';
@@ -177,7 +177,7 @@ describe('permisos e i18n de la app', () => {
         {
           path: '/content/*',
           element: (
-            <I18nProvider locale="en">
+            <I18nProvider locale="en" disablePersistence>
               <ModuleRoutes />
             </I18nProvider>
           ),
