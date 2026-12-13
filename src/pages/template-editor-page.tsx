@@ -24,7 +24,7 @@ import { ContentFields, IdentityFields } from '../components/template-content-fi
 import { TemplateHistoryTab } from '../components/template-history-tab';
 import { TemplatePreviewTab } from '../components/template-preview-tab';
 import { TemplateVariablesTab } from '../components/template-variables-tab';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import { contentPaths } from '../lib/paths';
 import { PERM } from '../lib/permissions';
 import { collectVariables } from '../lib/placeholders';
@@ -52,7 +52,7 @@ const contentOf = (v: TemplateFormValues) => ({
 
 /** Formulario y acciones (guardar, nueva versión, borrar) del editor de plantillas. */
 function useTemplateEditor(template: Template | undefined) {
-  const t = useT();
+  const t = useContentT();
   const navigate = useNavigate();
   const isNew = template === undefined;
   const schema = useMemo(() => templateFormSchema(t), [t]);
@@ -66,14 +66,14 @@ function useTemplateEditor(template: Template | undefined) {
   const remove = useDeleteTemplate();
 
   const fail = (error: unknown) =>
-    form.setError('root', { message: problemDetail(error) ?? t.common.unexpectedError });
+    form.setError('root', { message: problemDetail(error) ?? t('common.unexpectedError') });
 
   const onSave = form.handleSubmit(async (v) => {
     try {
       if (template) {
         await update.mutateAsync({ id: template.id, patch: contentOf(v) });
         form.reset(v);
-        toast.success(t.editor.saved);
+        toast.success(t('editor.saved'));
         return;
       }
       const created = await create.mutateAsync({
@@ -82,7 +82,7 @@ function useTemplateEditor(template: Template | undefined) {
         locale: v.locale,
         ...contentOf(v),
       });
-      toast.success(t.editor.created);
+      toast.success(t('editor.created'));
       void navigate(contentPaths.template(created.id), { replace: true });
     } catch (error) {
       fail(error);
@@ -98,7 +98,7 @@ function useTemplateEditor(template: Template | undefined) {
         locale: template.locale,
         ...contentOf(v),
       });
-      toast.success(t.editor.savedNewVersion(created.version));
+      toast.success(t('editor.savedNewVersion', { version: created.version }));
       void navigate(contentPaths.template(created.id));
     } catch (error) {
       fail(error);
@@ -109,7 +109,7 @@ function useTemplateEditor(template: Template | undefined) {
     if (!template) return;
     try {
       await remove.mutateAsync(template.id);
-      toast.success(t.editor.deleted);
+      toast.success(t('editor.deleted'));
       void navigate(contentPaths.templates);
     } catch (error) {
       fail(error);
@@ -127,18 +127,18 @@ function useTemplateEditor(template: Template | undefined) {
 }
 
 function DeleteTemplateAction({ onConfirm }: { onConfirm: () => Promise<void> }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <ConfirmDialog
       trigger={
         <Button type="button" variant="destructive" size="sm">
-          {t.common.delete}
+          {t('common.delete')}
         </Button>
       }
-      title={t.editor.deleteConfirmTitle}
-      description={t.editor.deleteConfirmDescription}
-      confirmLabel={t.common.delete}
-      cancelLabel={t.common.cancel}
+      title={t('editor.deleteConfirmTitle')}
+      description={t('editor.deleteConfirmDescription')}
+      confirmLabel={t('common.delete')}
+      cancelLabel={t('common.cancel')}
       tone="destructive"
       onConfirm={onConfirm}
     />
@@ -162,11 +162,11 @@ interface EditorActionsProps {
 }
 
 function EditorActions({ isNew, busy, onSaveNewVersion }: EditorActionsProps) {
-  const t = useT();
+  const t = useContentT();
   return (
     <div className="flex flex-wrap gap-2">
       <Button type="submit" loading={busy}>
-        {isNew ? t.editor.createTemplate : t.editor.saveChanges}
+        {isNew ? t('editor.createTemplate') : t('editor.saveChanges')}
       </Button>
       {onSaveNewVersion ? (
         <Button
@@ -175,7 +175,7 @@ function EditorActions({ isNew, busy, onSaveNewVersion }: EditorActionsProps) {
           loading={busy}
           onClick={(event) => void onSaveNewVersion(event)}
         >
-          {t.editor.saveNewVersion}
+          {t('editor.saveNewVersion')}
         </Button>
       ) : null}
     </div>
@@ -186,8 +186,20 @@ interface TemplateEditorProps {
   template?: Template | undefined;
 }
 
+function EditorTabsList({ hasHistory }: { hasHistory: boolean }) {
+  const t = useContentT();
+  return (
+    <TabsList>
+      <TabsTrigger value="content">{t('editor.tabs.content')}</TabsTrigger>
+      <TabsTrigger value="variables">{t('editor.tabs.variables')}</TabsTrigger>
+      <TabsTrigger value="preview">{t('editor.tabs.preview')}</TabsTrigger>
+      {hasHistory ? <TabsTrigger value="history">{t('editor.tabs.history')}</TabsTrigger> : null}
+    </TabsList>
+  );
+}
+
 export function TemplateEditor({ template }: TemplateEditorProps) {
-  const t = useT();
+  const t = useContentT();
   const canWrite = usePermission(PERM.templatesWrite);
   const readOnly = !canWrite;
   const { form, isNew, onSave, onSaveNewVersion, onDelete, busy } = useTemplateEditor(template);
@@ -204,27 +216,26 @@ export function TemplateEditor({ template }: TemplateEditorProps) {
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
-        title={template ? t.editor.title(template.key, template.version) : t.editor.newTitle}
+        title={
+          template
+            ? t('editor.title', { key: template.key, version: template.version })
+            : t('editor.newTitle')
+        }
         breadcrumbs={[
-          { label: t.templates.title, href: contentPaths.templates },
-          { label: template ? template.key : t.editor.newTitle },
+          { label: t('templates.title'), href: contentPaths.templates },
+          { label: template ? template.key : t('editor.newTitle') },
         ]}
         actions={canWrite && template ? <DeleteTemplateAction onConfirm={onDelete} /> : undefined}
       />
       {readOnly ? (
         <Alert variant="info" role="note">
-          <AlertDescription>{t.editor.readOnly}</AlertDescription>
+          <AlertDescription>{t('editor.readOnly')}</AlertDescription>
         </Alert>
       ) : null}
       <Form {...form}>
         <form onSubmit={(event) => void onSave(event)} noValidate className="flex flex-col gap-4">
           <Tabs defaultValue="content">
-            <TabsList>
-              <TabsTrigger value="content">{t.editor.tabs.content}</TabsTrigger>
-              <TabsTrigger value="variables">{t.editor.tabs.variables}</TabsTrigger>
-              <TabsTrigger value="preview">{t.editor.tabs.preview}</TabsTrigger>
-              {template ? <TabsTrigger value="history">{t.editor.tabs.history}</TabsTrigger> : null}
-            </TabsList>
+            <EditorTabsList hasHistory={Boolean(template)} />
 
             <TabsContent value="content" className="flex flex-col gap-4 pt-4">
               <IdentityFields form={form} isNew={isNew} />
@@ -278,7 +289,7 @@ export function NewTemplatePage() {
 
 /** `templates/:id`: carga la versión y monta el editor. */
 export function TemplateEditorPage() {
-  const t = useT();
+  const t = useContentT();
   const { id } = useParams();
   const query = useTemplate(id);
   if (query.isLoading) {
@@ -293,17 +304,17 @@ export function TemplateEditorPage() {
     // Sólo un 404 significa "no existe"; 403 y el resto (5xx, red) se informan como lo que son.
     const message =
       status === 404
-        ? { description: t.editor.notFound }
+        ? { description: t('editor.notFound') }
         : status === 403
-          ? { title: t.common.forbiddenTitle, description: t.common.forbiddenDescription }
-          : { description: t.common.loadError };
+          ? { title: t('common.forbiddenTitle'), description: t('common.forbiddenDescription') }
+          : { description: t('common.loadError') };
     return (
       <div className="p-6">
         <ErrorState
           {...message}
           {...(status === 404 || status === 403
             ? {}
-            : { onRetry: () => void query.refetch(), retryLabel: t.common.retry })}
+            : { onRetry: () => void query.refetch(), retryLabel: t('common.retry') })}
         />
       </div>
     );

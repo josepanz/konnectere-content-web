@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useBroadcastDetail, useCreateBroadcast, useUpdateBroadcast } from '../api/messaging-hooks';
 import type { Broadcast } from '../api/messaging-types';
 import { ContentForm } from '../components/content-form';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import {
   BLANK_CONTENT,
   fromBroadcast,
@@ -15,7 +15,7 @@ import { contentPaths } from '../lib/paths';
 import { isConflict, saveErrorMessage } from '../lib/save-error';
 
 export function NewBroadcastPage() {
-  const t = useT();
+  const t = useContentT();
   const navigate = useNavigate();
   const create = useCreateBroadcast();
   const [error, setError] = useState<string | undefined>();
@@ -23,7 +23,7 @@ export function NewBroadcastPage() {
     setError(undefined);
     try {
       const created = await create.mutateAsync(toBroadcastInput(values));
-      toast.success(t.mx.bc.created);
+      toast.success(t('mx.bc.created'));
       void navigate(contentPaths.broadcastDetail(created.id));
     } catch (failure) {
       setError(saveErrorMessage(failure, t));
@@ -31,11 +31,11 @@ export function NewBroadcastPage() {
   };
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title={t.mx.bc.newTitle} description={t.mx.bc.newDescription} />
+      <PageHeader title={t('mx.bc.newTitle')} description={t('mx.bc.newDescription')} />
       <ContentForm
         kind="broadcast"
         defaults={BLANK_CONTENT}
-        submitLabel={t.mx.bc.create}
+        submitLabel={t('mx.bc.create')}
         submitting={create.isPending}
         error={error}
         onSubmit={(v) => void onSubmit(v)}
@@ -54,7 +54,7 @@ function EditForm({
   onReload: (message: string) => void;
   notice?: string | undefined;
 }) {
-  const t = useT();
+  const t = useContentT();
   const navigate = useNavigate();
   const update = useUpdateBroadcast();
   const [error, setError] = useState<string | undefined>();
@@ -68,7 +68,7 @@ function EditForm({
       : { ...input, version: broadcast.version };
     try {
       await update.mutateAsync({ id: broadcast.id, patch });
-      toast.success(t.mx.bc.updated);
+      toast.success(t('mx.bc.updated'));
       void navigate(contentPaths.broadcastDetail(broadcast.id));
     } catch (failure) {
       setError(saveErrorMessage(failure, t));
@@ -77,11 +77,11 @@ function EditForm({
   };
   return (
     <>
-      {sent ? <p className="text-sm text-muted-foreground">{t.mx.bc.sentEditNote}</p> : null}
+      {sent ? <p className="text-sm text-muted-foreground">{t('mx.bc.sentEditNote')}</p> : null}
       <ContentForm
         kind="broadcast"
         defaults={fromBroadcast(broadcast)}
-        submitLabel={t.common.save}
+        submitLabel={t('common.save')}
         submitting={update.isPending}
         error={error ?? notice}
         onSubmit={(v) => void onSubmit(v)}
@@ -92,20 +92,20 @@ function EditForm({
 }
 
 export function EditBroadcastPage() {
-  const t = useT();
+  const t = useContentT();
   const { id } = useParams();
   const query = useBroadcastDetail(id);
   const [generation, setGeneration] = useState(0);
   const [notice, setNotice] = useState<string | undefined>();
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title={t.mx.bc.editTitle} description={t.mx.bc.editDescription} />
-      {query.isLoading ? <p role="status">{t.common.loading}</p> : null}
+      <PageHeader title={t('mx.bc.editTitle')} description={t('mx.bc.editDescription')} />
+      {query.isLoading ? <p role="status">{t('common.loading')}</p> : null}
       {query.isError ? (
         <ErrorState
-          description={t.common.loadError}
+          description={t('common.loadError')}
           onRetry={() => void query.refetch()}
-          retryLabel={t.common.retry}
+          retryLabel={t('common.retry')}
         />
       ) : null}
       {query.data ? (

@@ -8,7 +8,7 @@ import type {
   TargetType,
 } from '../api/messaging-types';
 import type { Severity } from '../api/types';
-import type { Messages } from '../i18n/messages';
+import type { TFunction } from '@konnectere/ui';
 import { isSafeUrl } from './safe-url';
 
 /** Valores del formulario de broadcast/anuncio (fechas en `datetime-local`, vacío = sin valor). */
@@ -82,44 +82,45 @@ export function isoToLocal(iso: string | null | undefined): string {
 
 function checkSelectors(
   values: ContentFormValues,
-  t: Messages,
+  t: TFunction,
   add: (message: string, path: (string | number)[]) => void,
 ): void {
   if (values.targetType === 'ALL') return;
-  if (values.selectors.length === 0) add(t.mx.target.needSelector, ['selectors']);
+  if (values.selectors.length === 0) add(t('mx.target.needSelector'), ['selectors']);
   if (values.selectors.length > MAX_SELECTORS)
-    add(t.mx.target.tooMany(MAX_SELECTORS), ['selectors']);
+    add(t('mx.target.tooMany', { n: MAX_SELECTORS }), ['selectors']);
   const required = REQUIRED_FIELD[values.targetType];
   values.selectors.forEach((selector, index) => {
-    if (!selector[required]?.trim()) add(t.mx.target.missingField(required), ['selectors', index]);
+    if (!selector[required]?.trim())
+      add(t('mx.target.missingField', { field: required }), ['selectors', index]);
   });
 }
 
 type Add = (message: string, path: (string | number)[]) => void;
 
-function checkLinks(v: ContentFormValues, t: Messages, add: Add): void {
-  if (v.link && !isSafeUrl(v.link)) add(t.mx.form.urlInvalid, ['link']);
-  if (v.actionUrl && !isSafeUrl(v.actionUrl)) add(t.mx.form.urlInvalid, ['actionUrl']);
+function checkLinks(v: ContentFormValues, t: TFunction, add: Add): void {
+  if (v.link && !isSafeUrl(v.link)) add(t('mx.form.urlInvalid'), ['link']);
+  if (v.actionUrl && !isSafeUrl(v.actionUrl)) add(t('mx.form.urlInvalid'), ['actionUrl']);
   if (!!v.actionLabel !== !!v.actionUrl) {
-    add(t.mx.form.actionPair, [v.actionLabel ? 'actionUrl' : 'actionLabel']);
+    add(t('mx.form.actionPair'), [v.actionLabel ? 'actionUrl' : 'actionLabel']);
   }
   if (v.permission && !/^[^\s:]+:[^\s.]+\.\S+$|^platform:admin$/.test(v.permission)) {
-    add(t.mx.form.permissionFormat, ['permission']);
+    add(t('mx.form.permissionFormat'), ['permission']);
   }
 }
 
-function checkDates(v: ContentFormValues, t: Messages, kind: string, add: Add): void {
+function checkDates(v: ContentFormValues, t: TFunction, kind: string, add: Add): void {
   const publish = localToIso(v.publishAt);
   const expire = localToIso(v.expireAt);
-  if (publish && expire && expire <= publish) add(t.mx.form.expireAfterPublish, ['expireAt']);
+  if (publish && expire && expire <= publish) add(t('mx.form.expireAfterPublish'), ['expireAt']);
   if (kind === 'broadcast' && !publish && expire && expire <= new Date().toISOString()) {
-    add(t.mx.form.expireInPast, ['expireAt']);
+    add(t('mx.form.expireInPast'), ['expireAt']);
   }
 }
 
 /** Esquema del formulario compartido por broadcasts y anuncios. */
-export function contentFormSchema(t: Messages, kind: 'broadcast' | 'announcement') {
-  const required = t.common.required;
+export function contentFormSchema(t: TFunction, kind: 'broadcast' | 'announcement') {
+  const required = t('common.required');
   return z
     .object({
       title: z.string().trim().min(1, required).max(200),

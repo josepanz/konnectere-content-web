@@ -12,8 +12,8 @@ import { useMemo, useState } from 'react';
 import { useDeleteLayout, useLayouts } from '../api/hooks';
 import type { Layout } from '../api/types';
 import { LayoutFormSheet } from '../components/layout-form-sheet';
-import { useT } from '../i18n/i18n';
-import { formatDateTime } from '../lib/format';
+import { useContentT, useFormatDateTime } from '../i18n/use-content-t';
+
 import { PERM } from '../lib/permissions';
 import { problemDetail } from '../lib/problem';
 
@@ -30,7 +30,7 @@ function Swatch({ color }: { color: string }) {
 }
 
 function DeleteLayoutButton({ layout }: { layout: Layout }) {
-  const t = useT();
+  const t = useContentT();
   const remove = useDeleteLayout();
   return (
     <ConfirmDialog
@@ -39,22 +39,22 @@ function DeleteLayoutButton({ layout }: { layout: Layout }) {
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`${t.common.delete} ${layout.brandId}`}
+          aria-label={`${t('common.delete')} ${layout.brandId}`}
         >
-          {t.common.delete}
+          {t('common.delete')}
         </Button>
       }
-      title={t.layouts.deleteConfirmTitle}
-      description={t.layouts.deleteConfirmDescription}
-      confirmLabel={t.common.delete}
-      cancelLabel={t.common.cancel}
+      title={t('layouts.deleteConfirmTitle')}
+      description={t('layouts.deleteConfirmDescription')}
+      confirmLabel={t('common.delete')}
+      cancelLabel={t('common.cancel')}
       tone="destructive"
       onConfirm={async () => {
         try {
           await remove.mutateAsync(layout.id);
-          toast.success(t.layouts.deleted);
+          toast.success(t('layouts.deleted'));
         } catch (error) {
-          toast.error(problemDetail(error) ?? t.common.unexpectedError);
+          toast.error(problemDetail(error) ?? t('common.unexpectedError'));
         }
       }}
     />
@@ -62,13 +62,14 @@ function DeleteLayoutButton({ layout }: { layout: Layout }) {
 }
 
 function useLayoutColumns(canWrite: boolean, onEdit: (layout: Layout) => void) {
-  const t = useT();
+  const t = useContentT();
+  const formatDateTime = useFormatDateTime();
   const columns = useMemo<DataTableColumn<Layout>[]>(
     () =>
       col.columns([
         col.display({
           id: 'brand',
-          header: t.layouts.columns.brand,
+          header: t('layouts.columns.brand'),
           cell: ({ row }) => (
             <button
               type="button"
@@ -81,12 +82,12 @@ function useLayoutColumns(canWrite: boolean, onEdit: (layout: Layout) => void) {
         }),
         col.display({
           id: 'name',
-          header: t.layouts.columns.name,
+          header: t('layouts.columns.name'),
           cell: ({ row }) => row.original.name,
         }),
         col.display({
           id: 'colors',
-          header: t.layouts.columns.colors,
+          header: t('layouts.columns.colors'),
           cell: ({ row }) => (
             <span className="flex items-center gap-1">
               <Swatch color={row.original.primaryColor} />
@@ -97,12 +98,12 @@ function useLayoutColumns(canWrite: boolean, onEdit: (layout: Layout) => void) {
         }),
         col.display({
           id: 'updated',
-          header: t.layouts.columns.updated,
+          header: t('layouts.columns.updated'),
           cell: ({ row }) => formatDateTime(row.original.updatedAt),
         }),
         col.display({
           id: 'actions',
-          header: () => <span className="sr-only">{t.common.actions}</span>,
+          header: () => <span className="sr-only">{t('common.actions')}</span>,
           cell: ({ row }) =>
             canWrite ? (
               <div className="flex justify-end">
@@ -111,14 +112,14 @@ function useLayoutColumns(canWrite: boolean, onEdit: (layout: Layout) => void) {
             ) : null,
         }),
       ]),
-    [t, canWrite, onEdit],
+    [t, formatDateTime, canWrite, onEdit],
   );
 
   return columns;
 }
 
 export function LayoutsPage() {
-  const t = useT();
+  const t = useContentT();
   const canWrite = usePermission(PERM.templatesWrite);
   const query = useLayouts();
   const [editing, setEditing] = useState<Layout | undefined>();
@@ -134,22 +135,22 @@ export function LayoutsPage() {
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
-        title={t.layouts.title}
-        description={t.layouts.description}
+        title={t('layouts.title')}
+        description={t('layouts.description')}
         actions={
-          canWrite ? <Button onClick={() => openEditor()}>{t.layouts.create}</Button> : undefined
+          canWrite ? <Button onClick={() => openEditor()}>{t('layouts.create')}</Button> : undefined
         }
       />
       <DataTable<Layout>
-        aria-label={t.layouts.title}
+        aria-label={t('layouts.title')}
         columns={columns}
         data={query.data ?? []}
         getRowId={(row) => row.id}
         loading={query.isLoading}
-        error={query.isError ? t.common.loadError : undefined}
+        error={query.isError ? t('common.loadError') : undefined}
         onRetry={() => void query.refetch()}
-        emptyTitle={t.layouts.emptyTitle}
-        emptyDescription={t.layouts.emptyDescription}
+        emptyTitle={t('layouts.emptyTitle')}
+        emptyDescription={t('layouts.emptyDescription')}
         disablePagination
       />
       <LayoutFormSheet

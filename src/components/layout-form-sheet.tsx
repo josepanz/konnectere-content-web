@@ -31,18 +31,18 @@ import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useSaveLayout } from '../api/hooks';
 import type { Layout } from '../api/types';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import { DEFAULT_LAYOUT_COLORS } from '../lib/brand-colors';
 import { buildLayoutPreview } from '../lib/layout-preview';
 import { problemDetail } from '../lib/problem';
-import type { Messages } from '../i18n/messages';
+import type { TFunction } from '@konnectere/ui';
 import { HtmlPreview } from './html-preview';
 
-const layoutSchema = (t: Messages) => {
-  const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, t.layouts.colorFormat);
+const layoutSchema = (t: TFunction) => {
+  const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, t('layouts.colorFormat'));
   return z.object({
-    brandId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, t.layouts.brandFormat),
-    name: z.string().trim().min(1, t.common.required).max(100),
+    brandId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, t('layouts.brandFormat')),
+    name: z.string().trim().min(1, t('common.required')).max(100),
     headerHtml: z.string().max(20_000),
     footerHtml: z.string().max(20_000),
     primaryColor: color,
@@ -83,14 +83,14 @@ function BrandField({
   disabled: boolean;
   showHelp: boolean;
 }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <FormField
       control={form.control}
       name="brandId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{t.layouts.brand}</FormLabel>
+          <FormLabel>{t('layouts.brand')}</FormLabel>
           <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
             <FormControl>
               <SelectTrigger>
@@ -105,7 +105,7 @@ function BrandField({
               ))}
             </SelectContent>
           </Select>
-          {showHelp ? <FormDescription>{t.layouts.brandHelp}</FormDescription> : null}
+          {showHelp ? <FormDescription>{t('layouts.brandHelp')}</FormDescription> : null}
           <FormMessage />
         </FormItem>
       )}
@@ -188,14 +188,14 @@ function ColorField({
 }
 
 function NameField({ form, readOnly }: { form: LayoutForm; readOnly: boolean }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <FormField
       control={form.control}
       name="name"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{t.layouts.name}</FormLabel>
+          <FormLabel>{t('layouts.name')}</FormLabel>
           <FormControl>
             <Input {...field} readOnly={readOnly} autoComplete="off" />
           </FormControl>
@@ -207,22 +207,22 @@ function NameField({ form, readOnly }: { form: LayoutForm; readOnly: boolean }) 
 }
 
 function ColorFields({ form, readOnly }: { form: LayoutForm; readOnly: boolean }) {
-  const t = useT();
+  const t = useContentT();
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <ColorField
         form={form}
         name="primaryColor"
-        label={t.layouts.primaryColor}
+        label={t('layouts.primaryColor')}
         readOnly={readOnly}
       />
       <ColorField
         form={form}
         name="backgroundColor"
-        label={t.layouts.backgroundColor}
+        label={t('layouts.backgroundColor')}
         readOnly={readOnly}
       />
-      <ColorField form={form} name="textColor" label={t.layouts.textColor} readOnly={readOnly} />
+      <ColorField form={form} name="textColor" label={t('layouts.textColor')} readOnly={readOnly} />
     </div>
   );
 }
@@ -238,7 +238,7 @@ export interface LayoutFormSheetProps {
 
 /** Formulario, vista previa y envío del layout. */
 function useLayoutForm(open: boolean, layout: Layout | undefined, onClose: () => void) {
-  const t = useT();
+  const t = useContentT();
   const { brands } = useTheme();
   const save = useSaveLayout();
   const schema = useMemo(() => layoutSchema(t), [t]);
@@ -255,8 +255,8 @@ function useLayoutForm(open: boolean, layout: Layout | undefined, onClose: () =>
   // useWatch tipa los valores como parciales; el formulario siempre arranca con todos los campos (defaultValues).
   const values = useWatch({ control: form.control }) as LayoutValues;
   const previewHtml = useMemo(
-    () => buildLayoutPreview(values, t.layouts.previewBody),
-    [values, t.layouts.previewBody],
+    () => buildLayoutPreview(values, t('layouts.previewBody')),
+    [values, t],
   );
   const brandOptions = useMemo(() => {
     const ids = new Set(brands.map((b) => b.id));
@@ -269,10 +269,10 @@ function useLayoutForm(open: boolean, layout: Layout | undefined, onClose: () =>
   const onSubmit = form.handleSubmit(async (v) => {
     try {
       await save.mutateAsync({ id: layout?.id, input: v, version: layout?.version });
-      toast.success(t.layouts.saved);
+      toast.success(t('layouts.saved'));
       onClose();
     } catch (error) {
-      form.setError('root', { message: problemDetail(error) ?? t.common.unexpectedError });
+      form.setError('root', { message: problemDetail(error) ?? t('common.unexpectedError') });
     }
   });
   return { form, previewHtml, brandOptions, onSubmit, saving: save.isPending };
@@ -280,7 +280,7 @@ function useLayoutForm(open: boolean, layout: Layout | undefined, onClose: () =>
 
 /** Alta/edición de un layout por marca con vista previa en iframe aislado. */
 export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormSheetProps) {
-  const t = useT();
+  const t = useContentT();
   const { form, previewHtml, brandOptions, onSubmit, saving } = useLayoutForm(
     open,
     layout,
@@ -294,9 +294,9 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
           <SheetTitle>
-            {layout ? t.layouts.editTitle(layout.brandId) : t.layouts.createTitle}
+            {layout ? t('layouts.editTitle', { brand: layout.brandId }) : t('layouts.createTitle')}
           </SheetTitle>
-          <SheetDescription>{t.layouts.description}</SheetDescription>
+          <SheetDescription>{t('layouts.description')}</SheetDescription>
         </SheetHeader>
         <Form {...form}>
           <form
@@ -306,7 +306,7 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
           >
             {readOnly ? (
               <Alert variant="info" role="note">
-                <AlertDescription>{t.layouts.readOnly}</AlertDescription>
+                <AlertDescription>{t('layouts.readOnly')}</AlertDescription>
               </Alert>
             ) : null}
             <BrandField
@@ -319,19 +319,19 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
             <HtmlField
               form={form}
               name="headerHtml"
-              label={t.layouts.headerHtml}
+              label={t('layouts.headerHtml')}
               readOnly={readOnly}
             />
             <HtmlField
               form={form}
               name="footerHtml"
-              label={t.layouts.footerHtml}
+              label={t('layouts.footerHtml')}
               readOnly={readOnly}
             />
             <ColorFields form={form} readOnly={readOnly} />
             <div className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-semibold">{t.layouts.preview}</h3>
-              <HtmlPreview html={previewHtml} title={t.layouts.previewFrameTitle} />
+              <h3 className="text-sm font-semibold">{t('layouts.preview')}</h3>
+              <HtmlPreview html={previewHtml} title={t('layouts.previewFrameTitle')} />
             </div>
             {rootError ? (
               <Alert variant="destructive" role="alert">
@@ -340,11 +340,11 @@ export function LayoutFormSheet({ open, layout, canWrite, onClose }: LayoutFormS
             ) : null}
             <SheetFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                {t.common.cancel}
+                {t('common.cancel')}
               </Button>
               {canWrite ? (
                 <Button type="submit" loading={saving}>
-                  {t.common.save}
+                  {t('common.save')}
                 </Button>
               ) : null}
             </SheetFooter>

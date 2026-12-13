@@ -23,8 +23,9 @@ export type {
   TemplateInput,
 } from './api/types';
 export { HtmlPreview } from './components/html-preview';
-export { I18nProvider, messagesFor } from './i18n/i18n';
-export { catalogs, en, es, type Messages } from './i18n/messages';
+export { contentMessages } from './i18n/messages';
+export { useContentT } from './i18n/use-content-t';
+export { contentText } from './i18n/i18n';
 export { CONTENT_BASE_PATH, contentPaths } from './lib/paths';
 export { ALL_PERMISSIONS, PERM } from './lib/permissions';
 export { analyzePlaceholders } from './lib/placeholders';
