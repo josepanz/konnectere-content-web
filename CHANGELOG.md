@@ -1,3 +1,15 @@
+## [1.4.0](https://github.com/josepanz/konnectere-content-web/compare/v1.3.0...v1.4.0) (2026-12-13)
+
+### Features
+
+* **i18n:** textos de content-web en el namespace content sobre la i18n de ui (es/en) ([1779449](https://github.com/josepanz/konnectere-content-web/commit/177944943faddb7a51d882b00a22abb4a4428a9b))
+
+## [1.4.0-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.3.0...v1.4.0-next.1) (2026-12-13)
+
+### Features
+
+* **i18n:** textos de content-web en el namespace content sobre la i18n de ui (es/en) ([1779449](https://github.com/josepanz/konnectere-content-web/commit/177944943faddb7a51d882b00a22abb4a4428a9b))
+
 ## [1.4.0-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.3.0...v1.4.0-beta.1) (2026-12-13)
 
 ### Features
