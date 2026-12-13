@@ -10,7 +10,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { PendingAnnouncement } from '../api/messaging-types';
 import { useT } from '../i18n/i18n';
-import { safeHref } from '../lib/safe-url';
+import { safeHref, safeImageSrc } from '../lib/safe-url';
 import { useInboxClient } from './inbox-context';
 
 export interface LoginAnnouncementsProps {
@@ -69,7 +69,11 @@ export function LoginAnnouncements({ onNavigate, onDone }: LoginAnnouncementsPro
           <DialogDescription className="whitespace-pre-wrap">{current.body}</DialogDescription>
         </DialogHeader>
         {current.imageUrl ? (
-          <img src={current.imageUrl} alt={t.mx.image.alt} className="max-h-60 rounded" />
+          <img
+            src={safeImageSrc(current.imageUrl)}
+            alt={t.mx.image.alt}
+            className="max-h-60 rounded"
+          />
         ) : null}
         {queue.length > 1 ? (
           <p className="text-xs text-muted-foreground">{t.mx.inbox.remaining(queue.length - 1)}</p>

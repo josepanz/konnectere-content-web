@@ -20,3 +20,10 @@ export function isSafeUrl(raw: string): boolean {
 /** Devuelve la URL sólo si es segura; en otro caso `undefined` (para renderizar `href`). */
 export const safeHref = (raw: string | null | undefined): string | undefined =>
   raw && isSafeUrl(raw) ? raw : undefined;
+
+/** `src` de imagen aceptable: `blob:` (vista previa local), `https:` o ruta relativa; nunca `javascript:` ni `data:`. */
+export function safeImageSrc(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  if (raw.startsWith('blob:') || raw.startsWith('https://')) return raw;
+  return raw.startsWith('/') && !raw.startsWith('//') ? raw : undefined;
+}

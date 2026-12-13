@@ -1,7 +1,7 @@
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from '@konnectere/ui';
 import { useT } from '../i18n/i18n';
 import { formatDateTime } from '../lib/format';
-import { safeHref } from '../lib/safe-url';
+import { safeHref, safeImageSrc } from '../lib/safe-url';
 import type { InboxNotification } from '../api/messaging-types';
 import { useInbox, type UseInboxOptions } from './use-inbox';
 
@@ -41,7 +41,7 @@ function Item({
       </div>
       <p className="whitespace-pre-wrap text-sm">{n.body}</p>
       {n.imageUrl ? (
-        <img src={n.imageUrl} alt={t.mx.image.alt} className="max-h-32 rounded" />
+        <img src={safeImageSrc(n.imageUrl)} alt={t.mx.image.alt} className="max-h-32 rounded" />
       ) : null}
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <time dateTime={n.createdAt}>{formatDateTime(n.createdAt)}</time>

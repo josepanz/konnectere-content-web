@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useUploadImage } from '../api/messaging-hooks';
 import { useT } from '../i18n/i18n';
 import { problemDetail } from '../lib/problem';
+import { safeImageSrc } from '../lib/safe-url';
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 /** Tope orientativo (el BFF aplica `IMAGE_MAX_BYTES`, 2 MiB por defecto). */
@@ -38,7 +39,7 @@ export function ImageUpload({ value, onChange, existingPreview }: ImageUploadPro
     }
   };
 
-  const shown = preview ?? existingPreview;
+  const shown = safeImageSrc(preview ?? existingPreview);
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t.mx.image.label}</Label>

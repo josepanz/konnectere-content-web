@@ -1,6 +1,6 @@
 import { Badge } from '@konnectere/ui';
 import { useT } from '../i18n/i18n';
-import { safeHref } from '../lib/safe-url';
+import { safeHref, safeImageSrc } from '../lib/safe-url';
 import type { Severity } from '../api/types';
 
 interface NotificationPreviewProps {
@@ -29,7 +29,11 @@ export function NotificationPreview(props: NotificationPreviewProps) {
         </div>
         <p className="whitespace-pre-wrap text-sm">{props.body || t.mx.preview.noBody}</p>
         {props.imageUrl ? (
-          <img src={props.imageUrl} alt={t.mx.image.alt} className="max-h-32 rounded" />
+          <img
+            src={safeImageSrc(props.imageUrl)}
+            alt={t.mx.image.alt}
+            className="max-h-32 rounded"
+          />
         ) : null}
         {props.actionLabel && href ? (
           <span className="text-sm font-medium text-primary underline">{props.actionLabel}</span>
