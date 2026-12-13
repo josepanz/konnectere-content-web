@@ -1,7 +1,8 @@
-import { defineModule, type KonnectereModule } from '@konnectere/contracts';
+import { defineModule, type KonnectereModule, type NavItem } from '@konnectere/contracts';
 import { setModuleHttp } from './api/default-client';
 import { guarded } from './components/section-guard';
-import { messagesFor, setLocale } from './i18n/i18n';
+import { DEFAULT_LOCALE, messagesFor, setLocale } from './i18n/i18n';
+import type { Messages } from './i18n/messages';
 import { CONTENT_BASE_PATH, contentPaths } from './lib/paths';
 import { ALL_PERMISSIONS, PERM } from './lib/permissions';
 import { BroadcastPage } from './pages/broadcast-page';
@@ -12,21 +13,9 @@ import { NewTemplatePage, TemplateEditorPage } from './pages/template-editor-pag
 import { TemplatesPage } from './pages/templates-page';
 import { RequireAuth } from '@konnectere/auth-web';
 
-const t = messagesFor('es');
-
-/**
- * Manifest `KonnectereModule` del MFE de contenido (plantillas, layouts, mensajes y difusión).
- * Rutas relativas a `basePath` (`/content`): índice (redirige a la primera sección permitida), `templates`,
- * `templates/new`, `templates/:id`, `layouts`, `messages` y `broadcast`.
- * Requiere `SessionProvider` (de `@konnectere/auth-web`) y `QueryClientProvider` en el host.
- */
-export const contentModule: KonnectereModule = defineModule({
-  id: 'content',
-  displayName: 'Contenido',
-  version: __CONTENT_WEB_VERSION__,
-  basePath: CONTENT_BASE_PATH,
-  permissions: ALL_PERMISSIONS,
-  navigation: [
+/** Árbol de navegación con las etiquetas del catálogo `t` (los ids, rutas y permisos no cambian). */
+function buildNavigation(t: Messages): NavItem[] {
+  return [
     {
       id: 'content',
       label: t.nav.content,
@@ -68,7 +57,22 @@ export const contentModule: KonnectereModule = defineModule({
         },
       ],
     },
-  ],
+  ];
+}
+
+/**
+ * Manifest `KonnectereModule` del MFE de contenido (plantillas, layouts, mensajes y difusión).
+ * Rutas relativas a `basePath` (`/content`): índice (redirige a la primera sección permitida), `templates`,
+ * `templates/new`, `templates/:id`, `layouts`, `messages` y `broadcast`.
+ * Requiere `SessionProvider` (de `@konnectere/auth-web`) y `QueryClientProvider` en el host.
+ */
+export const contentModule: KonnectereModule = defineModule({
+  id: 'content',
+  displayName: 'Contenido',
+  version: __CONTENT_WEB_VERSION__,
+  basePath: CONTENT_BASE_PATH,
+  permissions: ALL_PERMISSIONS,
+  navigation: buildNavigation(messagesFor(DEFAULT_LOCALE)),
   routes: {
     private: [
       {
@@ -90,6 +94,12 @@ export const contentModule: KonnectereModule = defineModule({
   init(ctx) {
     setModuleHttp(ctx.http);
     setLocale(ctx.i18n?.locale);
+    // El manifest se crea al importar (sin locale): al iniciar se re-etiqueta la navegación.
+    contentModule.navigation.splice(
+      0,
+      contentModule.navigation.length,
+      ...buildNavigation(messagesFor(ctx.i18n?.locale ?? DEFAULT_LOCALE)),
+    );
   },
 });
 

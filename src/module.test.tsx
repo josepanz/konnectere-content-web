@@ -84,6 +84,23 @@ describe('contentModule', () => {
     expect(getContentClient().baseUrl).toBe(DEFAULT_CONTENT_BASE_URL);
   });
 
+  it('init reconstruye la navegación según ctx.i18n.locale', async () => {
+    const { http } = fakeHttp();
+    const ctx = {
+      http,
+      env: {},
+      events: createEventBus(),
+      session: { current: () => null, can: () => false, subscribe: () => () => {} },
+    };
+    await contentModule.init?.({ ...ctx, i18n: { locale: 'en' } });
+    expect(contentModule.navigation[0]?.label).toBe('Content');
+    expect(contentModule.navigation[0]?.children?.[0]?.label).toBe(messagesFor('en').nav.templates);
+    await contentModule.init?.(ctx);
+    expect(contentModule.navigation[0]?.label).toBe(messagesFor('es').nav.content);
+    setModuleHttp(undefined);
+    setLocale(undefined);
+  });
+
   it('cada ruta protegida niega el acceso sin el permiso (y exige escritura para crear)', async () => {
     for (const [path, perms] of [
       ['templates', ['content:messages.read']],
