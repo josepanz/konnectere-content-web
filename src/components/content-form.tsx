@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle, Button, Form } from '@konnectere/u
 import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import { contentFormSchema, type ContentFormValues } from '../lib/messaging-form';
 import { BasicFields, ScheduleFields } from './content-form-fields';
 import { DestinationFields } from './destination-fields';
@@ -24,7 +24,7 @@ interface ContentFormProps {
 
 /** Formulario compartido de broadcast y anuncio: contenido, destino, programación, imagen y vista previa. */
 export function ContentForm(props: ContentFormProps) {
-  const t = useT();
+  const t = useContentT();
   const schema = useMemo(() => contentFormSchema(t, props.kind), [t, props.kind]);
   const form = useForm<ContentFormValues>({
     resolver: zodResolver(schema),
@@ -49,7 +49,7 @@ export function ContentForm(props: ContentFormProps) {
           />
           {props.error ? (
             <Alert variant="destructive" role="alert">
-              <AlertTitle>{t.mx.form.saveError}</AlertTitle>
+              <AlertTitle>{t('mx.form.saveError')}</AlertTitle>
               <AlertDescription>{props.error}</AlertDescription>
             </Alert>
           ) : null}
@@ -58,7 +58,7 @@ export function ContentForm(props: ContentFormProps) {
               {props.submitLabel}
             </Button>
             <Button asChild variant="ghost">
-              <Link to={props.cancelTo}>{t.common.cancel}</Link>
+              <Link to={props.cancelTo}>{t('common.cancel')}</Link>
             </Button>
           </div>
         </div>

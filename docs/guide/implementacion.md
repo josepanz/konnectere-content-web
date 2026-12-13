@@ -114,7 +114,7 @@ Requisitos del host:
 
 - Peers instalados: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@tanstack/react-table`,
   `react-hook-form`, `@konnectere/ui`, `@konnectere/contracts`, `@konnectere/auth-web`.
-- Providers: `SessionProvider` (auth-web), `QueryClientProvider` y `ThemeProvider` (ui).
+- Providers: `SessionProvider` (auth-web), `QueryClientProvider`, `ThemeProvider` e `I18nProvider` (ui >= 1.1.0; sin él los textos salen en `es`).
 - Montar `contentModule.routes.private` bajo `contentModule.basePath` (`/content`).
 - Llamar `contentModule.init(ctx)` para pasar `ctx.http` e `ctx.i18n.locale`.
 - CSS: el host debe `@source` el `dist` del módulo para que Tailwind genere sus clases (ver README, sección CSS).
@@ -158,13 +158,13 @@ sequenceDiagram
   Host->>Auth: createSessionReader + init(auth)
   Host->>Mod: init({ http, i18n, env, events, session })
   Mod->>Def: setModuleHttp(ctx.http)
-  Mod->>Mod: setLocale(ctx.i18n.locale)
+  Mod->>Mod: setLocale(ctx.i18n.locale) y navegación en ese idioma
   Host->>Host: createBrowserRouter / montar routes.private bajo /content
   Host->>BFF: primera consulta (GET /admin/templates, etc.)
   BFF-->>Host: 200 o problem+json
 ```
 
-Sin `init`, `getContentClient()` usa `createContentClient()` con la base `/api/content/v1`, y el locale queda en `es`.
+Sin `init`, `getContentClient()` usa `createContentClient()` con la base `/api/content/v1`, y el locale de la navegación queda en `es`.
 
 ### 7.2 Resolución de módulos: build-time frente a remote
 
@@ -212,7 +212,7 @@ acción (`actionLabel`/`actionUrl`), imagen firmada, popups con tope diario y pr
 
 | Export                                  | Qué hace                                                                                             |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ContentInboxProvider`                  | Provee el cliente (`http` del `ModuleContext`, `baseUrl` y `locale` opcionales).                     |
+| `ContentInboxProvider`                  | Provee el cliente (`http` del `ModuleContext`, `baseUrl` y `locale` opcionales; ver i18n.md).        |
 | `NotificationBell`                      | Campana con contador, lista, marcar leída/todas, eliminar; SSE con reconexión y polling de respaldo. |
 | `LoginAnnouncements`                    | Popup modal secuencial por prioridad; registra cada visualización (`POST .../shown`).                |
 | `NotificationPreferences`               | Preferencias de canal por evento; los obligatorios bloqueados.                                       |
@@ -289,6 +289,6 @@ La versión actual de `package.json` en `develop` es la que se publica como prer
 ## 9. Checklist antes de un PR
 
 1. `pnpm verify` en verde (incluye términos prohibidos y presupuesto de bundle).
-2. Textos nuevos en `src/i18n/messages-es.ts` **y** `messages-en.ts` (un test exige las mismas claves).
+2. Textos nuevos en `src/i18n/catalog-es.ts` **y** `catalog-en.ts` (un test exige las mismas claves y placeholders, y que toda clave usada exista). Ver [i18n.md](./i18n.md).
 3. Permisos nuevos en `src/lib/permissions.ts` y en `ALL_PERMISSIONS`.
 4. Documentación de pantallas y configuración actualizada en esta guía.

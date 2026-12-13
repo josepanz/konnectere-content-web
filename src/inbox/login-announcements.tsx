@@ -9,7 +9,7 @@ import {
 } from '@konnectere/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { PendingAnnouncement } from '../api/messaging-types';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 import { safeHref, safeImageSrc } from '../lib/safe-url';
 import { useInboxClient } from './inbox-context';
 
@@ -25,7 +25,7 @@ export interface LoginAnnouncementsProps {
  * uno y registra cada visualización (`POST .../shown`). Montar una sola vez tras el login.
  */
 export function LoginAnnouncements({ onNavigate, onDone }: LoginAnnouncementsProps) {
-  const t = useT();
+  const t = useContentT();
   const client = useInboxClient();
   const [queue, setQueue] = useState<PendingAnnouncement[]>([]);
   const registered = useRef(new Set<string>());
@@ -71,17 +71,19 @@ export function LoginAnnouncements({ onNavigate, onDone }: LoginAnnouncementsPro
         {current.imageUrl ? (
           <img
             src={safeImageSrc(current.imageUrl)}
-            alt={t.mx.image.alt}
+            alt={t('mx.image.alt')}
             className="max-h-60 rounded"
           />
         ) : null}
         {queue.length > 1 ? (
-          <p className="text-xs text-muted-foreground">{t.mx.inbox.remaining(queue.length - 1)}</p>
+          <p className="text-xs text-muted-foreground">
+            {t('mx.inbox.remaining', { n: queue.length - 1 })}
+          </p>
         ) : null}
         <DialogFooter>
           {link ? (
             <Button asChild variant="ghost">
-              <a href={link}>{t.mx.inbox.open}</a>
+              <a href={link}>{t('mx.inbox.open')}</a>
             </Button>
           ) : null}
           {action && current.actionLabel ? (
@@ -99,7 +101,7 @@ export function LoginAnnouncements({ onNavigate, onDone }: LoginAnnouncementsPro
             </Button>
           ) : null}
           <Button type="button" variant="outline" onClick={next}>
-            {queue.length > 1 ? t.mx.inbox.next : t.common.close}
+            {queue.length > 1 ? t('mx.inbox.next') : t('common.close')}
           </Button>
         </DialogFooter>
       </DialogContent>

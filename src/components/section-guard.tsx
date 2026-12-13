@@ -2,14 +2,14 @@ import type { Permission } from '@konnectere/contracts';
 import { RequireAuth, RequirePermission } from '@konnectere/auth-web';
 import { ErrorState } from '@konnectere/ui';
 import type { ReactElement } from 'react';
-import { useT } from '../i18n/i18n';
+import { useContentT } from '../i18n/use-content-t';
 
 function Forbidden() {
-  const t = useT();
+  const t = useContentT();
   return (
     <ErrorState
-      title={t.common.forbiddenTitle}
-      description={t.common.forbiddenDescription}
+      title={t('common.forbiddenTitle')}
+      description={t('common.forbiddenDescription')}
       role="alert"
     />
   );
