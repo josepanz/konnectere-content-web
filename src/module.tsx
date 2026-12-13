@@ -5,7 +5,14 @@ import { DEFAULT_LOCALE, messagesFor, setLocale } from './i18n/i18n';
 import type { Messages } from './i18n/messages';
 import { CONTENT_BASE_PATH, contentPaths } from './lib/paths';
 import { ALL_PERMISSIONS, PERM } from './lib/permissions';
+import { AnnouncementsPage } from './pages/announcements-page';
+import { AnnouncementDetailPage, NewAnnouncementPage } from './pages/announcement-form-page';
+import { BroadcastDetailPage } from './pages/broadcast-detail-page';
+import { EditBroadcastPage, NewBroadcastPage } from './pages/broadcast-form-page';
 import { BroadcastPage } from './pages/broadcast-page';
+import { BroadcastsPage } from './pages/broadcasts-page';
+import { EventsPage } from './pages/events-page';
+import { PreferencesPage } from './pages/preferences-page';
 import { ContentHome } from './pages/content-home';
 import { LayoutsPage } from './pages/layouts-page';
 import { MessagesPage } from './pages/messages-page';
@@ -55,6 +62,30 @@ function buildNavigation(t: Messages): NavItem[] {
           order: 4,
           permission: PERM.notificationsSend,
         },
+        {
+          id: 'content-broadcasts',
+          label: t.nav.broadcasts,
+          path: contentPaths.broadcasts,
+          icon: 'bell',
+          order: 5,
+          permission: PERM.broadcastsRead,
+        },
+        {
+          id: 'content-announcements',
+          label: t.nav.announcements,
+          path: contentPaths.announcements,
+          icon: 'bell',
+          order: 6,
+          permission: PERM.announcementsRead,
+        },
+        {
+          id: 'content-events',
+          label: t.nav.events,
+          path: contentPaths.events,
+          icon: 'dashboard',
+          order: 7,
+          permission: PERM.eventsRead,
+        },
       ],
     },
   ];
@@ -89,6 +120,31 @@ export const contentModule: KonnectereModule = defineModule({
       { path: 'layouts', element: guarded(PERM.templatesRead, <LayoutsPage />) },
       { path: 'messages', element: guarded(PERM.messagesRead, <MessagesPage />) },
       { path: 'broadcast', element: guarded(PERM.notificationsSend, <BroadcastPage />) },
+      { path: 'broadcasts', element: guarded(PERM.broadcastsRead, <BroadcastsPage />) },
+      { path: 'broadcasts/new', element: guarded(PERM.broadcastsWrite, <NewBroadcastPage />) },
+      { path: 'broadcasts/:id', element: guarded(PERM.broadcastsRead, <BroadcastDetailPage />) },
+      {
+        path: 'broadcasts/:id/edit',
+        element: guarded(PERM.broadcastsWrite, <EditBroadcastPage />),
+      },
+      { path: 'announcements', element: guarded(PERM.announcementsRead, <AnnouncementsPage />) },
+      {
+        path: 'announcements/new',
+        element: guarded(PERM.announcementsWrite, <NewAnnouncementPage />),
+      },
+      {
+        path: 'announcements/:id',
+        element: guarded(PERM.announcementsRead, <AnnouncementDetailPage />),
+      },
+      { path: 'events', element: guarded(PERM.eventsRead, <EventsPage />) },
+      {
+        path: 'preferences',
+        element: (
+          <RequireAuth>
+            <PreferencesPage />
+          </RequireAuth>
+        ),
+      },
     ],
   },
   init(ctx) {
