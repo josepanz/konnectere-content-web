@@ -1,3 +1,14 @@
+## [1.2.0-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2...v1.2.0-next.1) (2026-12-13)
+
+### Features
+
+* **messaging:** pantallas de broadcasts, anuncios, eventos e inbox exportable ([a946d64](https://github.com/josepanz/konnectere-content-web/commit/a946d643c2ae66b345b31ddb5700f2749eafd070))
+
+### Bug Fixes
+
+* **inbox:** quitar la vista previa local con object URL de la subida de imagen ([54f1a3b](https://github.com/josepanz/konnectere-content-web/commit/54f1a3b4b7b250bd8390341cff1921dc5538164f))
+* **inbox:** sanear el src de las imágenes antes de renderizar ([8d09e1c](https://github.com/josepanz/konnectere-content-web/commit/8d09e1c13578eaeb6fb7826dfa7fbef179935b91))
+
 ## [1.2.0-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.2...v1.2.0-beta.1) (2026-12-13)
 
 ### Features
