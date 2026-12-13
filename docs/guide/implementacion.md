@@ -206,10 +206,9 @@ final: un permiso que falta en el BFF produce `problem+json` que la UI muestra c
 
 ## 7b. Inbox del usuario final: componentes para el shell
 
-El MFE exporta tres componentes pensados para que **el shell** los monte (no forman parte de las rutas del módulo). Montarlos
-en el shell lo hace el orquestador del shell; este repositorio sólo los publica. El shell actual ya tiene su propio panel de
-notificaciones (`features/notifications`); estos componentes agregan lo que le falta: acción (`actionLabel`/`actionUrl`),
-imagen firmada, popups al login y preferencias.
+El MFE exporta componentes pensados para que **el shell** los monte (no forman parte de las rutas del módulo). El shell los usa
+en lugar de un panel propio: campana en la barra superior, popups al login y una ruta de preferencias en el perfil/menú. Ofrecen
+acción (`actionLabel`/`actionUrl`), imagen firmada, popups con tope diario y preferencias por canal.
 
 | Export                                  | Qué hace                                                                                             |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -236,6 +235,9 @@ function Header({ http, locale, navigate }: Props) {
 }
 ```
 
+- **Puentes del host:** `NotificationBell`/`useInbox` aceptan `onUnreadChange(count)` (carga inicial, SSE y acciones) y
+  `onReceived(notification)` (llegada por SSE), para que el shell emita sus eventos de bus o muestre un aviso sin abrir una
+  segunda conexión. Si el contador baja y la lista muestra más no leídas (broadcast desactivado o borrado), se recarga sola.
 - **SSE:** `EventSource(.../notifications/me/stream, { withCredentials: true })`. Eventos: `notification.created`,
   `notification.read`, `unread-count`. Ante un error reconecta con backoff exponencial (1 s, 2 s, 4 s... máx. 30 s); tras
   `maxRetries` (3) intentos seguidos sin datos cae a polling cada `pollMs` (30 s). Para tests se inyecta `createStream`.
