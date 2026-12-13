@@ -1,3 +1,9 @@
+## [1.1.2-beta.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.1...v1.1.2-beta.1) (2026-12-13)
+
+### Bug Fixes
+
+* **content-web:** error de carga del editor, encabezado de acciones y useT reactivo ([ea717e3](https://github.com/josepanz/konnectere-content-web/commit/ea717e3ddef0fe9a64773d51233e1f85e61d8246))
+
 ## [1.1.1](https://github.com/josepanz/konnectere-content-web/compare/v1.1.0...v1.1.1) (2026-12-12)
 
 ### Bug Fixes
