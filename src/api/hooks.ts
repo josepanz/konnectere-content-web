@@ -3,6 +3,7 @@ import { getContentClient } from './default-client';
 import type {
   BroadcastInput,
   DraftPreviewRequest,
+  Layout,
   LayoutInput,
   LayoutPatch,
   MessageQuery,
@@ -88,9 +89,28 @@ export function useLayouts() {
 export function useSaveLayout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string | undefined; input: LayoutInput }) => {
-      if (id === undefined) return getContentClient().layouts.create(input);
+    mutationFn: ({
+      id,
+      input,
+      version,
+    }: {
+      id?: string | undefined;
+      input: LayoutInput;
+      /** Versión del layout leído al abrir el editor (obligatoria al editar). */
+      version?: number | undefined;
+    }) => {
+      if (id === undefined) {
+        // Alta sobre una marca que ya tiene layout: el servidor lo reemplaza sólo si se envía su versión.
+        const existing = queryClient
+          .getQueryData<Layout[]>(contentKey('layouts'))
+          ?.find((l) => l.brandId === input.brandId);
+        return getContentClient().layouts.create(
+          existing ? { ...input, version: existing.version } : input,
+        );
+      }
+      if (version === undefined) throw new Error('Falta la versión del layout');
       const patch: LayoutPatch = {
+        version,
         name: input.name,
         headerHtml: input.headerHtml,
         footerHtml: input.footerHtml,
