@@ -64,6 +64,32 @@ describe('NotificationBell', () => {
     expect(FakeStream.all[0]?.url).toBe(`${BASE}/notifications/me/stream`);
   });
 
+  it('puentes del host: onUnreadChange y onReceived; un unread-count menor recarga la lista (broadcast oculto)', async () => {
+    FakeStream.all = [];
+    mx.inbox = [note('n1'), note('n2')];
+    const onUnreadChange = vi.fn();
+    const onReceived = vi.fn();
+    renderWithProviders(
+      <NotificationBell
+        createStream={factory}
+        onUnreadChange={onUnreadChange}
+        onReceived={onReceived}
+      />,
+    );
+    await screen.findByRole('button', { name: 'Notificaciones, 2 sin leer' });
+    expect(onUnreadChange).toHaveBeenLastCalledWith(2);
+    act(() => FakeStream.all[0]?.emit('notification.created', note('n3')));
+    expect(onReceived).toHaveBeenCalledWith(expect.objectContaining({ id: 'n3' }));
+    // El broadcast de n1 y n2 se desactivó: el servidor ya no los lista y emite el contador nuevo.
+    mx.inbox = [];
+    act(() => FakeStream.all[0]?.emit('unread-count', { count: 0 }));
+    await waitFor(() => expect(onUnreadChange).toHaveBeenLastCalledWith(0));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Notificaciones' }));
+    await waitFor(() => expect(screen.queryByText('Título n1')).not.toBeInTheDocument());
+    expect(FakeStream.all).toHaveLength(1);
+  });
+
   it('SSE: llega una notificación y el contador en vivo; marcar todas y eliminar', async () => {
     FakeStream.all = [];
     const user = userEvent.setup();

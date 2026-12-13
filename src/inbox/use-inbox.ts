@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InboxNotification } from '../api/messaging-types';
 import { useInboxClient } from './inbox-context';
 
@@ -20,6 +20,10 @@ export interface UseInboxOptions {
   pollMs?: number;
   /** Intentos de reconexión SSE antes de caer a polling. */
   maxRetries?: number;
+  /** Se invoca cada vez que cambia el contador de no leídas (carga inicial, SSE, acciones). Para puentes del host. */
+  onUnreadChange?: (count: number) => void;
+  /** Se invoca al llegar una notificación nueva por SSE (p. ej. para mostrar un aviso en el host). */
+  onReceived?: (item: InboxNotification) => void;
 }
 
 export interface InboxState {
@@ -107,16 +111,72 @@ export function connectStream(config: StreamConfig, cb: StreamCallbacks): () => 
   };
 }
 
+/** Ref que siempre apunta al último valor (para leerlo desde callbacks de larga vida sin re-suscribir). */
+function useLatest<T>(value: T) {
+  const ref = useRef(value);
+  useEffect(() => {
+    ref.current = value;
+  });
+  return ref;
+}
+
 const nowIso = () => new Date().toISOString();
+
+type ContentClientLike = ReturnType<typeof useInboxClient>;
+
+/** Acciones del usuario sobre el inbox (actualizan el estado local tras confirmar en el BFF). */
+function useInboxActions(
+  client: ContentClientLike,
+  state: {
+    setItems: React.Dispatch<React.SetStateAction<InboxNotification[]>>;
+    setUnread: React.Dispatch<React.SetStateAction<number>>;
+    reload: () => Promise<void>;
+  },
+) {
+  const { setItems, setUnread, reload } = state;
+  const markRead = useCallback(
+    async (id: string) => {
+      await client.inbox.markRead(id);
+      setItems((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, readAt: p.readAt ?? nowIso() } : p)),
+      );
+      setUnread((n) => Math.max(0, n - 1));
+    },
+    [client],
+  );
+  const markAllRead = useCallback(async () => {
+    await client.inbox.markAllRead();
+    setItems((prev) => prev.map((p) => ({ ...p, readAt: p.readAt ?? nowIso() })));
+    setUnread(0);
+  }, [client]);
+  const remove = useCallback(
+    async (id: string) => {
+      await client.inbox.remove(id);
+      await reload();
+    },
+    [client, reload],
+  );
+  return { markRead, markAllRead, remove };
+}
 
 /** Lista + contador del inbox con actualización en vivo por SSE (reconexión con backoff y fallback a polling). */
 export function useInbox(options: UseInboxOptions = {}): InboxState {
   const client = useInboxClient();
-  const { createStream = defaultFactory, pollMs = 30_000, maxRetries = 3 } = options;
+  const {
+    createStream = defaultFactory,
+    pollMs = 30_000,
+    maxRetries = 3,
+    onUnreadChange,
+    onReceived,
+  } = options;
+  // Los callbacks del host viven en refs: cambiar su identidad no debe reconectar el stream.
+  const unreadRef = useLatest(onUnreadChange);
+  const receivedRef = useLatest(onReceived);
   const [items, setItems] = useState<InboxNotification[]>([]);
   const [unread, setUnread] = useState(0);
   const [status, setStatus] = useState<InboxState['status']>('loading');
   const [live, setLive] = useState<InboxState['live']>('sse');
+  const itemsRef = useLatest(items);
 
   const reload = useCallback(async () => {
     try {
@@ -144,17 +204,26 @@ export function useInbox(options: UseInboxOptions = {}): InboxState {
       .catch(() => {
         if (!cancelled) setStatus('error');
       });
+    const poll = () => void reload();
     const disconnect = connectStream(
       { url: client.inbox.streamUrl(), create: createStream, pollMs, maxRetries },
       {
-        onCreated: (item) => setItems((prev) => [item, ...prev.filter((p) => p.id !== item.id)]),
+        onCreated: (item) => {
+          setItems((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+          receivedRef.current?.(item);
+        },
         onRead: (id) =>
           setItems((prev) =>
             prev.map((p) => (p.id === id ? { ...p, readAt: p.readAt ?? nowIso() } : p)),
           ),
-        onCount: setUnread,
+        onCount: (count) => {
+          setUnread(count);
+          // Un broadcast desactivado o borrado oculta notificaciones ya entregadas: si la lista muestra más no leídas
+          // que el contador nuevo, se recarga para que desaparezcan sin reabrir la campana.
+          if (itemsRef.current.filter((i) => !i.readAt).length > count) poll();
+        },
         onPolling: () => setLive('polling'),
-        poll: () => void reload(),
+        poll,
       },
     );
     return () => {
@@ -163,28 +232,11 @@ export function useInbox(options: UseInboxOptions = {}): InboxState {
     };
   }, [client, createStream, pollMs, maxRetries, reload]);
 
-  const markRead = useCallback(
-    async (id: string) => {
-      await client.inbox.markRead(id);
-      setItems((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, readAt: p.readAt ?? nowIso() } : p)),
-      );
-      setUnread((n) => Math.max(0, n - 1));
-    },
-    [client],
-  );
-  const markAllRead = useCallback(async () => {
-    await client.inbox.markAllRead();
-    setItems((prev) => prev.map((p) => ({ ...p, readAt: p.readAt ?? nowIso() })));
-    setUnread(0);
-  }, [client]);
-  const remove = useCallback(
-    async (id: string) => {
-      await client.inbox.remove(id);
-      await reload();
-    },
-    [client, reload],
-  );
+  const actions = useInboxActions(client, { setItems, setUnread, reload });
 
-  return { items, unread, status, live, markRead, markAllRead, remove, reload };
+  useEffect(() => {
+    if (status === 'ready') unreadRef.current?.(unread);
+  }, [unread, status]);
+
+  return { items, unread, status, live, ...actions, reload };
 }
