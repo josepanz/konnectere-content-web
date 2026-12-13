@@ -18,6 +18,7 @@ export const en: Messages = {
     save: 'Save',
     delete: 'Delete',
     edit: 'Edit',
+    actions: 'Actions',
     close: 'Close',
     back: 'Back',
     search: 'Search…',

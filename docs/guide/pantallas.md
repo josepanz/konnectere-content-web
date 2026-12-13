@@ -104,8 +104,8 @@ muestra sólo si la sesión la tiene:
   - `POST /admin/templates/preview` (vista previa de borrador).
 - **Estados:**
   - Carga: `Spinner` centrado.
-  - No encontrada o error de carga: `ErrorState` con "La plantilla no existe." y reintento. **Ojo:** cualquier error de
-    `GET` (incluido 403 o 5xx) se muestra con ese mismo texto. Ver [bugs](#bugs-detectados).
+  - Error de carga de `GET /admin/templates/:id`: 404 = `ErrorState` "La plantilla no existe." (sin reintento); 403 =
+    "Acceso denegado" (sin reintento); cualquier otro error (5xx, red) = "No pudimos cargar los datos." con reintento.
   - Historial vacío (una sola versión): "EmptyState" de historial.
   - Sólo lectura: aviso informativo y sin botones de guardado ni eliminar.
 

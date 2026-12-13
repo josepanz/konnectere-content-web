@@ -28,7 +28,7 @@ import { useT } from '../i18n/i18n';
 import { contentPaths } from '../lib/paths';
 import { PERM } from '../lib/permissions';
 import { collectVariables } from '../lib/placeholders';
-import { problemDetail } from '../lib/problem';
+import { problemDetail, problemStatus } from '../lib/problem';
 import { templateFormSchema, type TemplateFormValues } from '../lib/template-schema';
 
 function toFormValues(template: Template | undefined): TemplateFormValues {
@@ -289,12 +289,21 @@ export function TemplateEditorPage() {
     );
   }
   if (query.isError || !query.data) {
+    const status = problemStatus(query.error);
+    // Sólo un 404 significa "no existe"; 403 y el resto (5xx, red) se informan como lo que son.
+    const message =
+      status === 404
+        ? { description: t.editor.notFound }
+        : status === 403
+          ? { title: t.common.forbiddenTitle, description: t.common.forbiddenDescription }
+          : { description: t.common.loadError };
     return (
       <div className="p-6">
         <ErrorState
-          description={t.editor.notFound}
-          onRetry={() => void query.refetch()}
-          retryLabel={t.common.retry}
+          {...message}
+          {...(status === 404 || status === 403
+            ? {}
+            : { onRetry: () => void query.refetch(), retryLabel: t.common.retry })}
         />
       </div>
     );

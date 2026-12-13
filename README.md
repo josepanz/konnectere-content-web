@@ -108,8 +108,8 @@ sin `content:templates.write`; el contenido descifrado de un mensaje AUDIT sólo
   como `templates.preview`.
 - El ledger filtra por referencia en el servidor (`reference`, coincidencia exacta con el usuario que originó el mensaje);
   también viajan `channel`, `status`, `sourceService`, `from`, `to`, `cursor` y `limit`.
-- El detalle del mensaje no trae línea de tiempo: se muestran "Recibido" (`createdAt`) y "Último estado" (`status`,
-  `updatedAt`, `error`).
+- El detalle del mensaje no trae historial de estados del BFF: el sheet arma una línea de tiempo mínima de dos pasos
+  con "Recibido" (`createdAt`) y "Último estado" (`status`, `updatedAt`, `error`).
 - El broadcast responde un `BroadcastResult`: el mensaje `inbox` del ledger más `recipients` (usuarios resueltos); el
   resumen muestra estado, destinatarios, id y proveedor, y enlaza al ledger. Con un BFF anterior a 1.1.0 la fila de
   destinatarios no se muestra.
