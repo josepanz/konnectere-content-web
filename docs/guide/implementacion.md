@@ -296,6 +296,8 @@ Decisiones:
 - **Accesibilidad.** Cada bloque, grupo de condiciones y fila tiene nombre accesible (`aria-label` numerado), los errores
   usan `role="alert"`, los resultados de búsqueda y la vista previa `aria-live="polite"`, y todo se opera con teclado.
 
+Presupuesto de bundle (`bundle-budget.json`): la lib se mide en dos entradas, "lib (sin reglas lazy)" (eager: incluye catálogos i18n, cliente y las columnas del catálogo de eventos) y "lib reglas (chunks lazy)" (pantallas, editor y lógica de reglas). Así el editor no infla lo que se carga siempre.
+
 Cómo agregar un operador de condición: sumarlo a `CONDITION_OPS` y a `OPS_BY_TYPE` (`rule-conditions.ts`), y las claves
 `rules.cond.op.<op>` en ambos catálogos. Cómo agregar un tipo de bloque de destinatarios: ampliar `RecipientSpec`,
 `newSpec`, `specIssues` y `BlockBody`.

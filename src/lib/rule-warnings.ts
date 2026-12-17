@@ -5,6 +5,7 @@ const KNOWN = new Set([
   'missing',
   'invalid',
   'no_content',
+  'action_url_dropped',
   'context_path_missing',
   'context_path_invalid',
   'context_path_truncated',

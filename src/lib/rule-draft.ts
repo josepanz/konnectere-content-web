@@ -67,7 +67,8 @@ export function draftFromRule(rule: NotificationRule): RuleDraft {
     recipients,
     excludeActor,
     excludeUserIds,
-    channels,
+    // El servidor trata `[]` igual que `null` (canales del evento).
+    channels: channels && channels.length > 0 ? channels : null,
     templateOverrides,
     content,
     action,

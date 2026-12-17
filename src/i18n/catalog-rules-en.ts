@@ -247,6 +247,7 @@ export const rulesEn: Record<string, string> = {
 
   'rules.warn.missing': 'Variable without value: {detail}',
   'rules.warn.invalid': 'Invalid variable: {detail}',
+  'rules.warn.action_url_dropped': 'The action destination is not valid and was dropped',
   'rules.warn.no_content': 'No template or text for this channel',
   'rules.warn.context_path_missing': 'The field {detail} did not come in the context',
   'rules.warn.context_path_invalid': 'The field {detail} is not a valid path',

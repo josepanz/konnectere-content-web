@@ -247,6 +247,7 @@ export const rulesEs: Record<string, string> = {
 
   'rules.warn.missing': 'Variable sin valor: {detail}',
   'rules.warn.invalid': 'Variable inválida: {detail}',
+  'rules.warn.action_url_dropped': 'El destino de la acción no es válido y se omitió',
   'rules.warn.no_content': 'Sin plantilla ni texto para este canal',
   'rules.warn.context_path_missing': 'El campo {detail} no vino en el contexto',
   'rules.warn.context_path_invalid': 'El campo {detail} no es una ruta válida',
