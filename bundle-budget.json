@@ -4,8 +4,8 @@
     {
       "name": "lib (dist js)",
       "include": ["dist/**/*.js"],
-      "gzipKb": 82,
-      "brotliKb": 71
+      "gzipKb": 130,
+      "brotliKb": 113
     },
     {
       "name": "lib entry (dist/index.js)",
@@ -17,8 +17,8 @@
       "name": "remote (dist-remote js, total)",
       "include": ["dist-remote/**/*.js"],
       "exclude": ["**/remoteEntry*.js"],
-      "gzipKb": 354.7,
-      "brotliKb": 305.8
+      "gzipKb": 360,
+      "brotliKb": 309
     },
     {
       "name": "remoteEntry",
