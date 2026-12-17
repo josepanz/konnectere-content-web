@@ -17,5 +17,16 @@ export const contentPaths = {
   announcementDetail: (id: string) =>
     `${CONTENT_BASE_PATH}/announcements/${encodeURIComponent(id)}`,
   events: `${CONTENT_BASE_PATH}/events`,
+  rules: `${CONTENT_BASE_PATH}/rules`,
+  /** Reglas de un evento (filtro de la lista). */
+  rulesOfEvent: (eventKey: string) =>
+    `${CONTENT_BASE_PATH}/rules?eventKey=${encodeURIComponent(eventKey)}`,
+  newRule: `${CONTENT_BASE_PATH}/rules/new`,
+  rule: (id: string) => `${CONTENT_BASE_PATH}/rules/${encodeURIComponent(id)}`,
+  emissions: `${CONTENT_BASE_PATH}/emissions`,
+  emission: (id: string) => `${CONTENT_BASE_PATH}/emissions/${encodeURIComponent(id)}`,
+  /** Ejecuciones filtradas por recurso (`tipo:id`). */
+  emissionsOfResource: (resource: string) =>
+    `${CONTENT_BASE_PATH}/emissions?resource=${encodeURIComponent(resource)}`,
   preferences: `${CONTENT_BASE_PATH}/preferences`,
 } as const;

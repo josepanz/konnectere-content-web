@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo } from '../test/bff';
 import { makeEvent, mx } from '../test/bff-mx-data';
+import { makeCrmEvents } from '../test/bff-rules-data';
 import { renderWithProviders } from '../test/render';
 import { setupBffServer } from '../test/setup-msw';
 import { EventsPage } from './events-page';
@@ -116,5 +117,39 @@ describe('EventsPage', () => {
       (await screen.findAllByRole('button', { name: 'Eliminar' })).at(-1) as HTMLElement,
     );
     await waitFor(() => expect(callsTo('DELETE', '/admin/events/e-order.shipped')).toHaveLength(1));
+  });
+
+  it('muestra servicio, contexto y reglas activas de los eventos del motor de reglas', async () => {
+    const user = userEvent.setup();
+    mx.events = makeCrmEvents();
+    renderWithProviders(<EventsPage />);
+    expect(await screen.findByText('Deal asignado')).toBeInTheDocument();
+    const row = screen.getByText('Deal asignado').closest('tr') as HTMLElement;
+    expect(within(row).getByText('crm-bff')).toBeInTheDocument();
+    expect(
+      within(row).getByRole('link', { name: 'Ver reglas de crm.deal.assigned' }),
+    ).toHaveTextContent('Reglas: 1');
+    // sistema: sin servicio productor
+    const system = screen.getByText('Nuevo dispositivo').closest('tr') as HTMLElement;
+    expect(within(system).getByText('Interno')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ver contexto de crm.deal.assigned' }));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText('Contexto de crm.deal.assigned')).toBeInTheDocument();
+    expect(within(sheet).getByRole('rowheader', { name: 'deal.amount' })).toBeInTheDocument();
+    expect(within(sheet).getByText('12500')).toBeInTheDocument();
+    expect(within(sheet).getByText('id[]')).toBeInTheDocument();
+  });
+
+  it('un evento sin contexto declarado lo dice; sin rules.read no hay columna de reglas', async () => {
+    const user = userEvent.setup();
+    mx.events = makeCrmEvents();
+    renderWithProviders(<EventsPage />, { permissions: ['content:events.read'] });
+    expect(await screen.findByText('Nuevo dispositivo')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Reglas activas' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Ver contexto de security.new-device' }));
+    expect(
+      await screen.findByText('Este evento no declara campos de contexto.'),
+    ).toBeInTheDocument();
   });
 });

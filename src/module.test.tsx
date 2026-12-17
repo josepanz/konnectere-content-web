@@ -56,6 +56,11 @@ describe('contentModule', () => {
       'announcements/new',
       'announcements/:id',
       'events',
+      'rules',
+      'rules/new',
+      'rules/:id',
+      'emissions',
+      'emissions/:id',
       'preferences',
     ]);
     for (const route of contentModule.routes.private)
@@ -73,6 +78,8 @@ describe('contentModule', () => {
       ['/content/broadcasts', 'content:broadcasts.read'],
       ['/content/announcements', 'content:announcements.read'],
       ['/content/events', 'content:events.read'],
+      ['/content/rules', 'content:rules.read'],
+      ['/content/emissions', 'content:rules.read'],
     ]);
     for (const child of group?.children ?? []) expect(child.icon).toBeTruthy();
   });
