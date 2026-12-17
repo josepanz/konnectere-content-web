@@ -18,6 +18,8 @@ export const ALL_CONTENT_PERMISSIONS = [
   'content:announcements.write',
   'content:events.read',
   'content:events.write',
+  'content:rules.read',
+  'content:rules.write',
 ] as const;
 
 export function makeSession(permissions: readonly string[]): AuthSession {

@@ -274,6 +274,37 @@ flowchart TD
   E -. tope diario .-> I[el BFF ya no lo lista hoy]
 ```
 
+## 7c. Motor de reglas: cómo está armado
+
+| Pieza                                       | Archivo                                                                                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tipos del contrato (a mano)                 | `src/api/rules-types.ts`                                                                                                                                                                       |
+| Cliente (`rules`, `emissions`, `directory`) | `src/api/rules-client.ts` (se mezcla en `ContentClient`)                                                                                                                                       |
+| Hooks de TanStack Query                     | `src/api/rules-hooks.ts`                                                                                                                                                                       |
+| Lógica pura y testeada                      | `src/lib/rule-conditions.ts`, `rule-recipients.ts`, `rule-variables.ts`, `rule-draft.ts`, `rule-warnings.ts`                                                                                   |
+| Componentes del editor                      | `src/components/rules/*` (constructor de condiciones, bloques de destinatarios, campo con variables, acción, canales, vista previa, traza)                                                     |
+| Pantallas                                   | `src/pages/rules-page.tsx`, `rule-editor-page.tsx`, `emissions-page.tsx`, `emission-detail-page.tsx`                                                                                           |
+| Textos                                      | `src/i18n/catalog-rules-{es,en}.ts` (mezclados en `contentEs` / `contentEn`; el test de paridad los cubre)                                                                                     |
+| MSW                                         | `src/test/bff-rules.ts` y `bff-rules-data.ts` (eventos `crm.*` con `contextSchema`, 4 reglas, 5 ejecuciones con estados mixtos; el handler evalúa condiciones y renderiza variables de verdad) |
+
+Decisiones:
+
+- **Borrador en estado local.** El editor guarda un `RuleDraft` (igual a `RuleInput`) en `useState`; `toRuleInput`
+  normaliza (recorta, descarta vacíos, limpia selectores) y `validateRule` separa errores (bloquean) de advertencias.
+- **Sin evaluación en el cliente.** La vista previa siempre la calcula el servidor; el cliente sólo valida forma.
+- **Rutas lazy.** Las cinco pantallas se cargan con `React.lazy` y `lazyRoute` (Suspense + `role="status"`).
+- **Accesibilidad.** Cada bloque, grupo de condiciones y fila tiene nombre accesible (`aria-label` numerado), los errores
+  usan `role="alert"`, los resultados de búsqueda y la vista previa `aria-live="polite"`, y todo se opera con teclado.
+
+Presupuesto de bundle (`bundle-budget.json`): la lib se mide en dos entradas, "lib (sin reglas lazy)" (eager: incluye catálogos i18n, cliente y las columnas del catálogo de eventos) y "lib reglas (chunks lazy)" (pantallas, editor y lógica de reglas). Así el editor no infla lo que se carga siempre.
+
+Cómo agregar un operador de condición: sumarlo a `CONDITION_OPS` y a `OPS_BY_TYPE` (`rule-conditions.ts`), y las claves
+`rules.cond.op.<op>` en ambos catálogos. Cómo agregar un tipo de bloque de destinatarios: ampliar `RecipientSpec`,
+`newSpec`, `specIssues` y `BlockBody`.
+
+Tests: lógica pura (`src/lib/rule-*.test.ts`), componentes (`src/components/rules/*.test.tsx`), pantallas y el flujo
+completo en `src/e2e/rules-flow.e2e.test.tsx` (crear regla, vista previa, guardar, prueba) contra MSW.
+
 ## 8. Canales de release
 
 Se publica en GitHub Packages con semantic-release (`.github/workflows/release.yml`):
