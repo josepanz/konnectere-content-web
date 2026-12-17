@@ -1,3 +1,4 @@
+import type { ContextField } from './rules-types';
 import type { Channel, Severity } from './types';
 
 export type TargetType = 'ALL' | 'TENANT' | 'GROUP' | 'UNIT' | 'USER';
@@ -147,6 +148,13 @@ export interface EventDefinition {
   system: boolean;
   defaultChannels: Channel[];
   templates: Partial<Record<Channel, string>>;
+  /** Servicio productor dueño del evento (`null` = sistema). Ausente en servidores anteriores al motor de reglas. */
+  source?: string | null;
+  /** Campos de contexto que el productor declara (alimenta el editor de reglas). */
+  contextSchema?: ContextField[];
+  resourceType?: string | null;
+  /** Cantidad de reglas activas del evento. */
+  rulesCount?: number;
   active: boolean;
   version: number;
   createdBy: string;

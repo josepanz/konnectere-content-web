@@ -17,10 +17,11 @@ import type {
   TemplatePatch,
 } from './types';
 import { createMessagingClient, type MessagingClient } from './messaging-client';
+import { createRulesClient, type RulesClient } from './rules-client';
 
 export const DEFAULT_CONTENT_BASE_URL = '/api/content/v1';
 
-export interface ContentClient extends MessagingClient {
+export interface ContentClient extends MessagingClient, RulesClient {
   readonly baseUrl: string;
   templates: {
     list(query?: TemplateListQuery): Promise<Template[]>;
@@ -71,6 +72,7 @@ export function createContentClient(options: CreateContentClientOptions = {}): C
   const id = encodeURIComponent;
   return {
     ...createMessagingClient(http),
+    ...createRulesClient(http),
     baseUrl: http.baseUrl,
     templates: {
       list: (query) => http.get<Template[]>('/admin/templates', { query: clean(query) }),
