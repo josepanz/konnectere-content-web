@@ -1,4 +1,6 @@
 /* eslint-disable max-lines -- catálogo de textos (datos) */
+import { rulesEn } from './catalog-rules-en';
+
 /** Textos de content-web en inglés (namespace `content`). Claves planas `seccion.clave`. */
 export const contentEn: Record<string, string> = {
   'mx.common.active': 'Active',
@@ -435,4 +437,5 @@ export const contentEn: Record<string, string> = {
   'broadcast.result.viewLedger': 'View in messages',
   'broadcast.result.newOne': 'New broadcast',
   'broadcast.error': 'We could not send the broadcast.',
+  ...rulesEn,
 };

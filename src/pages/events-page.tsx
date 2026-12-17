@@ -14,6 +14,8 @@ import { useDeleteEvent, useEventCatalog } from '../api/messaging-hooks';
 import type { EventDefinition } from '../api/messaging-types';
 import { ActiveBadge } from '../components/state-badges';
 import { EventFormSheet } from '../components/event-form-sheet';
+import { useEventRuleColumns } from '../components/rules/event-rule-columns';
+import { ContextSchemaSheet } from '../components/rules/context-schema-sheet';
 import { useContentT } from '../i18n/use-content-t';
 import { PERM } from '../lib/permissions';
 import { saveErrorMessage } from '../lib/save-error';
@@ -51,7 +53,11 @@ function DeleteEvent({ event }: { event: EventDefinition }) {
   );
 }
 
-function useEventColumns(canWrite: boolean, onEdit: (event: EventDefinition) => void) {
+function useEventColumns(
+  canWrite: boolean,
+  extra: DataTableColumn<EventDefinition>[],
+  onEdit: (event: EventDefinition) => void,
+) {
   const t = useContentT();
   return useMemo<DataTableColumn<EventDefinition>[]>(
     () =>
@@ -62,6 +68,7 @@ function useEventColumns(canWrite: boolean, onEdit: (event: EventDefinition) => 
           cell: ({ row }) => <span className="font-mono">{row.original.key}</span>,
         }),
         col.display({ id: 'name', header: t('mx.ev.name'), cell: ({ row }) => row.original.name }),
+        ...extra,
         col.display({
           id: 'channels',
           header: t('mx.ev.channels'),
@@ -106,13 +113,15 @@ function useEventColumns(canWrite: boolean, onEdit: (event: EventDefinition) => 
             ]
           : []),
       ]),
-    [t, canWrite, onEdit],
+    [t, canWrite, extra, onEdit],
   );
 }
 
 export function EventsPage() {
   const t = useContentT();
   const canWrite = usePermission(PERM.eventsWrite);
+  const canReadRules = usePermission(PERM.rulesRead);
+  const [contextOf, setContextOf] = useState<EventDefinition | undefined>();
   const query = useEventCatalog();
   const [editing, setEditing] = useState<EventDefinition | undefined>();
   const [open, setOpen] = useState(false);
@@ -120,7 +129,8 @@ export function EventsPage() {
     setEditing(event);
     setOpen(true);
   }, []);
-  const columns = useEventColumns(canWrite, openSheet);
+  const ruleColumns = useEventRuleColumns(canReadRules, setContextOf);
+  const columns = useEventColumns(canWrite, ruleColumns, openSheet);
   const rows = useMemo(() => query.data ?? [], [query.data]);
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -147,6 +157,12 @@ export function EventsPage() {
         emptyDescription={t('mx.ev.emptyDescription')}
       />
       <EventFormSheet open={open} onOpenChange={setOpen} event={editing} />
+      <ContextSchemaSheet
+        event={contextOf}
+        onOpenChange={(next) => {
+          if (!next) setContextOf(undefined);
+        }}
+      />
     </div>
   );
 }
