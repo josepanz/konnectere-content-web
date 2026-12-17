@@ -153,8 +153,8 @@ export interface EventDefinition {
   /** Campos de contexto que el productor declara (alimenta el editor de reglas). */
   contextSchema?: ContextField[];
   resourceType?: string | null;
-  /** Cantidad de reglas activas del evento. */
-  rulesCount?: number;
+  /** Reglas del evento: total y activas. */
+  rules?: { total: number; active: number };
   active: boolean;
   version: number;
   createdBy: string;

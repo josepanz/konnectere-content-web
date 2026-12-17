@@ -127,8 +127,8 @@ export function validateAction(
   schema: readonly ContextField[],
 ): ActionIssue[] {
   if (!action) return [];
-  const label = action.label.trim();
-  const url = action.urlTemplate.trim();
+  const label = (action.label ?? '').trim();
+  const url = (action.urlTemplate ?? '').trim();
   if (label === '' && url === '') return [];
   const issues: ActionIssue[] = [];
   if (label === '') issues.push({ code: 'labelRequired', severity: 'error' });
@@ -154,7 +154,13 @@ export function validateAction(
 /** `null` si la acción está vacía (no se envía). */
 export function normalizeAction(action: RuleAction | null): RuleAction | null {
   if (!action) return null;
-  const label = action.label.trim();
-  const urlTemplate = action.urlTemplate.trim();
-  return label === '' && urlTemplate === '' ? null : { label, urlTemplate };
+  const label = (action.label ?? '').trim();
+  const urlTemplate = (action.urlTemplate ?? '').trim();
+  const link = action.link?.trim();
+  if (label === '' && urlTemplate === '' && !link) return null;
+  return {
+    ...(label ? { label } : {}),
+    ...(urlTemplate ? { urlTemplate } : {}),
+    ...(link ? { link } : {}),
+  };
 }

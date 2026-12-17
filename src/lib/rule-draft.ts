@@ -17,7 +17,7 @@ import { normalizeAction, validateAction, type ActionIssue } from './rule-variab
 
 export type RuleDraft = RuleInput;
 
-export const THROTTLE_MAX_SECONDS = 7 * 24 * 3600;
+export const THROTTLE_MAX_SECONDS = 2_592_000;
 
 export const blankRule = (eventKey = ''): RuleDraft => ({
   eventKey,
@@ -98,7 +98,7 @@ export function toRuleInput(draft: RuleDraft): RuleInput {
   const overrides = Object.fromEntries(
     Object.entries(draft.templateOverrides ?? {}).filter(([, key]) => key.trim() !== ''),
   ) as Partial<Record<Channel, string>>;
-  const text = draft.content?.text.trim() ?? '';
+  const text = orNull(draft.content?.text);
   const subject = orNull(draft.content?.subject);
   return {
     ...draft,
@@ -107,7 +107,8 @@ export function toRuleInput(draft: RuleDraft): RuleInput {
     category: orNull(draft.category),
     recipients: draft.recipients.map(cleanSpec),
     templateOverrides: Object.keys(overrides).length > 0 ? overrides : null,
-    content: text === '' ? null : { text, ...(subject ? { subject } : {}) },
+    content:
+      text || subject ? { ...(subject ? { subject } : {}), ...(text ? { text } : {}) } : null,
     action: normalizeAction(draft.action),
   };
 }

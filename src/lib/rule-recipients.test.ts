@@ -145,13 +145,13 @@ describe('toRuleInput', () => {
       description: '  ',
       templateOverrides: { email: ' ', inbox: 'aviso' },
       content: { text: '   ', subject: 'x' },
-      action: { label: '', urlTemplate: '' },
+      action: { label: ' ', urlTemplate: '' },
     });
     expect(input).toMatchObject({
       name: 'Regla',
       description: null,
       templateOverrides: { inbox: 'aviso' },
-      content: null,
+      content: { subject: 'x' },
       action: null,
     });
   });

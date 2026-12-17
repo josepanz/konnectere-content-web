@@ -85,13 +85,15 @@ export const RECIPIENT_SPEC_TYPES: readonly RecipientSpecType[] = [
 ];
 
 export interface RuleContent {
-  subject?: string | null;
-  text: string;
+  subject?: string;
+  text?: string;
 }
 
+/** `label` y `urlTemplate` van juntos; `link` es un enlace fijo opcional que el editor conserva sin tocar. */
 export interface RuleAction {
-  label: string;
-  urlTemplate: string;
+  label?: string;
+  urlTemplate?: string;
+  link?: string;
 }
 
 export type ThrottleKey = 'recipient' | 'recipient+resource';
@@ -123,8 +125,11 @@ export interface RuleInput {
 
 export interface NotificationRule extends RuleInput {
   id: string;
-  /** Concurrencia optimista (`If-Match`) si el servidor la expone. */
-  version?: number;
+  /** Nombre y servicio del evento (para la lista, sin cruzar con el catálogo). */
+  eventName?: string | null;
+  eventSource?: string | null;
+  /** Concurrencia optimista: `PATCH` con `If-Match`. */
+  version: number;
   createdAt: string;
   createdBy: string;
   updatedAt: string;
@@ -139,17 +144,14 @@ export interface RuleListQuery {
 
 /** Traza de evaluación de un nodo de condiciones. */
 export interface ConditionTrace {
-  result: boolean;
-  /** `all`, `any`, `not` o `leaf`. */
-  kind?: string;
+  matched: boolean;
+  kind: 'all' | 'any' | 'not' | 'leaf';
   path?: string;
   op?: ConditionOp;
   expected?: unknown;
   actual?: unknown;
   children?: ConditionTrace[];
 }
-
-export type RecipientSample = string | { userId: string; display?: string | null };
 
 export interface SpecCount {
   type: RecipientSpecType;
@@ -158,10 +160,15 @@ export interface SpecCount {
   index?: number;
 }
 
+/** `source: 'none'`: la regla no tiene contenido para el canal (texto vacío). */
 export interface RenderedChannel {
-  subject?: string | null;
+  source: 'template' | 'inline' | 'none';
+  templateKey?: string;
+  subject: string;
   text: string;
-  actionUrl?: string | null;
+  actionLabel?: string;
+  actionUrl?: string;
+  warnings?: string[];
 }
 
 export interface RulePreviewRequest {
@@ -173,31 +180,47 @@ export interface RulePreviewRequest {
 
 export interface RulePreview {
   matched: boolean;
-  conditionTrace: ConditionTrace | null;
-  recipients: { count: number; sample: RecipientSample[]; bySpec: SpecCount[] };
+  conditionTrace: ConditionTrace;
+  recipients: {
+    count: number; /** Ids de usuario de la muestra (hasta 20). */
+    sample: string[];
+    bySpec: SpecCount[];
+  };
   rendered: Partial<Record<Channel, RenderedChannel>>;
   warnings: string[];
 }
 
 export interface RuleTestResult {
-  sent: boolean;
-  /** Canal y mensaje generados (inbox del operador), si el servidor los informa. */
-  messageId?: string;
+  messageId: string;
+  status: string;
+  rendered: {
+    subject: string;
+    text: string;
+    actionLabel: string | null;
+    actionUrl: string | null;
+  };
+  warnings: string[];
 }
 
+/** Usuario visto por content (`known_user`). */
 export interface KnownUser {
   userId: string;
-  email?: string | null;
-  displayName?: string | null;
+  username: string | null;
+  tenantId: string | null;
+  groupId: string | null;
+  unitId: string | null;
+  lastSeenAt: string;
 }
 
-export type EmissionStatus = 'PROCESSED' | 'PARTIAL' | 'FAILED' | 'NO_RULES' | 'QUEUED';
+export type EmissionStatus =
+  'QUEUED' | 'PROCESSING' | 'PROCESSED' | 'PARTIAL' | 'FAILED' | 'NO_RULES';
 export const EMISSION_STATUSES: readonly EmissionStatus[] = [
+  'QUEUED',
+  'PROCESSING',
   'PROCESSED',
   'PARTIAL',
   'FAILED',
   'NO_RULES',
-  'QUEUED',
 ];
 
 export interface DeliveryCount {
@@ -211,7 +234,6 @@ export interface EmissionSummary {
   id: string;
   source: string;
   eventKey: string;
-  idempotencyKey: string;
   actorId: string | null;
   resourceType: string | null;
   resourceId: string | null;
@@ -230,25 +252,26 @@ export interface RuleEvaluation {
   ruleId: string;
   ruleName: string;
   matched: boolean;
-  conditionTrace: ConditionTrace | null;
+  conditionTrace: ConditionTrace;
   recipients: { count: number; bySpec: SpecCount[] };
   deliveries: DeliveryMap;
   /** Motivos de omisión con su cantidad (`no_contact`, `throttled`, `excluded_actor`…). */
-  skipReasons?: Record<string, number>;
+  skipReasons: Record<string, number>;
   warnings: string[];
-  error: string | null;
+  error?: string;
 }
 
 export interface EmissionDetail extends EmissionSummary {
   context: Record<string, unknown>;
-  evaluations: RuleEvaluation[];
+  evaluation: RuleEvaluation[];
 }
 
 export interface EmissionQuery {
   eventKey?: string | undefined;
   source?: string | undefined;
   status?: EmissionStatus | undefined;
-  resource?: string | undefined;
+  resourceType?: string | undefined;
+  resourceId?: string | undefined;
   from?: string | undefined;
   to?: string | undefined;
   cursor?: string | undefined;
