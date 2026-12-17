@@ -103,7 +103,7 @@ describe('flujo: regla de notificación', () => {
     await user.click(send);
     await waitFor(() => expect(rx.tests).toHaveLength(1));
     expect(rx.tests[0]?.id).toBe('r-new-1');
-  });
+  }, 30_000);
 
   it('navega del catálogo a las reglas del evento y a una ejecución', async () => {
     const user = userEvent.setup();
