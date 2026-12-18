@@ -69,7 +69,7 @@ describe('flujo: broadcast programado con CSV e imagen', () => {
 
     // detalle del recién creado
     expect(await screen.findByRole('heading', { name: 'Corte programado' })).toBeInTheDocument();
-    expect(here()).toMatch(/^\/content\/broadcasts\/b-/);
+    await waitFor(() => expect(here()).toMatch(/^\/content\/broadcasts\/b-/));
     const body = callsTo('POST', '/admin/broadcasts')[0]?.body as Record<string, unknown>;
     expect(body).toMatchObject({
       title: 'Corte programado',
@@ -106,7 +106,7 @@ describe('flujo: broadcast programado con CSV e imagen', () => {
     open('/content/broadcasts');
     await user.click(await screen.findByRole('link', { name: 'Aviso 1' }));
     expect(await screen.findByRole('heading', { name: 'Aviso 1' })).toBeInTheDocument();
-    expect(here()).toBe('/content/broadcasts/b-1');
+    await waitFor(() => expect(here()).toBe('/content/broadcasts/b-1'));
   });
 });
 
@@ -119,9 +119,10 @@ describe('flujo: anuncio al login', () => {
     fireEvent.change(screen.getByLabelText('Prioridad'), { target: { value: '90' } });
     fireEvent.change(screen.getByLabelText('Tope diario'), { target: { value: '2' } });
     await user.click(screen.getByRole('button', { name: 'Nuevo anuncio' }));
+    // El formulario de alta ya muestra el título tipeado: la condición real es la navegación al detalle.
+    await waitFor(() => expect(here()).toMatch(/^\/content\/announcements\/a-/));
     expect(await screen.findByLabelText('Título')).toHaveValue('Nueva versión');
     expect(mx.announcements[0]).toMatchObject({ priority: 90, dailyCap: 2 });
-    expect(here()).toMatch(/^\/content\/announcements\/a-/);
   });
 });
 
@@ -137,6 +138,7 @@ describe('flujo: catálogo de eventos', () => {
     await user.type(within(sheet).getByLabelText('Plantilla Correo'), 'invoice-paid');
     await user.click(within(sheet).getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Factura pagada')).toBeInTheDocument();
+    await waitFor(() => expect(mx.events).toHaveLength(1));
     expect(mx.events[0]).toMatchObject({
       key: 'invoice.paid',
       templates: { email: 'invoice-paid' },
