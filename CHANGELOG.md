@@ -1,3 +1,16 @@
+## [1.5.0](https://github.com/josepanz/konnectere-content-web/compare/v1.4.0...v1.5.0) (2026-12-18)
+
+### Features
+
+* **api:** add rules engine types, client and hooks ([cf5d5ba](https://github.com/josepanz/konnectere-content-web/commit/cf5d5ba30f5226aae66f4273766a316dda7a23fe))
+* **lib:** add rule conditions, recipients, variables and draft logic with tests ([af586fd](https://github.com/josepanz/konnectere-content-web/commit/af586fda41d5f45e99feb6c0b554adf49f842e38))
+* **rules:** add rules, editor, executions screens and events catalog columns ([8062557](https://github.com/josepanz/konnectere-content-web/commit/80625574d9d985d75db7f7157860ac2d781cf83d))
+
+### Bug Fixes
+
+* **api:** align rules types with the content backend contract ([49ddd23](https://github.com/josepanz/konnectere-content-web/commit/49ddd2340b783d862168dab40c468e86fb7fe2b0))
+* **rules:** align warnings and channels with the committed contract ([8fe883e](https://github.com/josepanz/konnectere-content-web/commit/8fe883eddac7770d11934c3f3da304b8b1bab73a))
+
 ## [1.5.0-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.4.0...v1.5.0-next.1) (2026-12-17)
 
 ### Features
