@@ -1,6 +1,6 @@
 {
   "name": "@josepanz/konnectere-content-web",
-  "version": "1.4.0",
+  "version": "1.5.0-next.1",
   "description": "konnectere: micro frontend de administración de plantillas, mensajes y difusión",
   "license": "MIT",
   "type": "module",

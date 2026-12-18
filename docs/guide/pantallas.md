@@ -249,6 +249,84 @@ sequenceDiagram
   BFF-->>UI: 201 (SCHEDULED o SENT); createdBy sale de la sesión
 ```
 
+## Motor de reglas de notificación
+
+Un servicio productor emite un evento con contexto y las **reglas** que se configuran aquí deciden a quién avisar, por
+qué canales, con qué texto y a qué pantalla llevar, sin tocar código. Todo el contrato de API vive en
+`src/api/rules-types.ts` y `src/api/rules-client.ts`.
+
+| Ruta (módulo)   | Permiso               | Elemento             | Carga                     |
+| --------------- | --------------------- | -------------------- | ------------------------- |
+| `rules`         | `content:rules.read`  | `RulesPage`          | lazy (`React.lazy`)       |
+| `rules/new`     | `content:rules.write` | `NewRulePage`        | lazy; acepta `?eventKey=` |
+| `rules/:id`     | `content:rules.read`  | `EditRulePage`       | lazy; guardar exige write |
+| `emissions`     | `content:rules.read`  | `EmissionsPage`      | lazy                      |
+| `emissions/:id` | `content:rules.read`  | `EmissionDetailPage` | lazy                      |
+
+Navegación: ítems "Reglas" y "Ejecuciones" (orden 8 y 9, permiso `content:rules.read`). Los cinco elementos van en
+chunks aparte (`lazyRoute` en `src/components/route-loading.tsx`) para no engordar el bundle de las secciones clásicas.
+
+### `/content/events` (ampliado)
+
+Columnas nuevas: **Servicio** (`source`; "Interno" si es del sistema), **Contexto** (abre un panel con la tabla de
+`contextSchema`: ruta, tipo, nombre y ejemplo) y **Reglas activas** (enlace a `/content/rules?eventKey=…`, sólo con
+`content:rules.read`). Endpoint: `GET /admin/events` (ahora trae `source`, `contextSchema`, `resourceType`, `rules`).
+
+### `/content/rules`: listado
+
+- **Filtros:** evento, estado y servicio productor (se guardan en la URL: `?eventKey=&active=&source=`).
+- **Acciones (con `rules.write`):** interruptor activar/desactivar (`POST /admin/rules/:id/toggle {active}`), duplicar
+  (`POST …/duplicate`, la copia queda inactiva y se abre en el editor) y eliminar con confirmación.
+- **Endpoint:** `GET /admin/rules`.
+
+### `/content/rules/new` y `/content/rules/:id`: editor
+
+Siete secciones en una sola página (cada una con su encabezado, navegables con teclado):
+
+1. **Datos y evento:** nombre, evento, prioridad, activa, categoría y severidad opcionales. El evento define el
+   `contextSchema` que alimenta el resto del editor.
+2. **Condiciones:** constructor visual del árbol `all` / `any` / `not` con hojas `campo + operador + valor`. Los
+   operadores se filtran por tipo del campo (`number` admite `gt…lte`; `id[]` sólo `contains`, `exists`, `changed`),
+   las listas (`in`/`nin`) se escriben separadas por coma y el valor se convierte al tipo del campo. Máximo 5 niveles
+   y 30 hojas. Sin schema el campo es texto libre.
+3. **Destinatarios:** bloques combinables (unión, sin repetidos; máximo 20): **Personas** (buscador de
+   `GET /admin/known-users?q=` con chips; acepta un id manual para usuarios aún desconocidos), **Permisos**
+   (autocompletar con `GET /admin/permissions/known`, OR entre ellos), **Del evento** (selector de campos `id` / `id[]`
+   del schema) y **Jerarquía** (`ALL|TENANT|GROUP|UNIT`, selectores que admiten variables como `{{tenantId}}` y permiso
+   opcional). Más exclusiones: no avisar al actor y lista fija de personas excluidas.
+4. **Canales y contenido:** canales del evento o selección propia; plantilla por canal (`templateOverrides`, con
+   autocompletar de claves) y texto propio (asunto + texto) como respaldo. Prioridad: plantilla de la regla, plantilla
+   del evento, texto propio.
+5. **Acción:** etiqueta (máx. 40) + URL con variables. Validación en vivo: ruta relativa (`/…`, nunca `//`) o `https:`;
+   llaves bien cerradas; variables conocidas (advertencia). El host lo vuelve a validar el servidor.
+6. **Límite de repetición:** ventana en segundos (1 a 2 592 000) y clave `recipient` o `recipient+resource`.
+7. **Vista previa y prueba:** el contexto de ejemplo es un JSON editable precargado con el `sample` de cada campo (o un
+   valor por tipo). "Ejecutar vista previa" llama a `POST /admin/rules/preview` con el borrador y muestra si
+   coincide, la traza de condiciones, destinatarios por bloque, el mensaje renderizado por canal y las advertencias
+   (traducidas desde los códigos del motor, ver `src/lib/rule-warnings.ts`). Si cambia el borrador, avisa que la vista
+   previa quedó desactualizada. "Enviarme prueba" (`POST /admin/rules/:id/test`) sólo existe para reglas guardadas y
+   usa la versión guardada; llega a la bandeja del operador marcada `[TEST]`.
+
+Variables: botón "Insertar variable" junto a cada campo de texto; escribe `{{ruta}}` en la posición del cursor. Ofrece
+las del sistema (`event.key`, `resource.id`, `actor.display`) y las del contexto (los `id[]` se excluyen).
+
+Guardado: alta `POST /admin/rules` (navega al editor de la regla creada), edición `PATCH /admin/rules/:id` con
+`If-Match` = `version`. Errores 409/428 se muestran con el mensaje de concurrencia. Sin `content:rules.write` el editor
+queda en sólo lectura.
+
+### `/content/emissions`: ejecuciones
+
+Ledger paginado por cursor (`GET /admin/emissions`) con filtros de evento, servicio, estado
+(`QUEUED|PROCESSING|PROCESSED|PARTIAL|FAILED|NO_RULES`), recurso (`tipo:id`, o sólo el id) y rango de fechas. Cada fila
+muestra reglas aplicadas, destinatarios y entregas por canal (enviadas / omitidas / fallidas).
+
+### `/content/emissions/:id`: detalle
+
+`GET /admin/emissions/:id`: ficha de la emisión, el error global si lo hay y una tarjeta por regla evaluada con
+**por qué matcheó o no** (árbol de condiciones con el valor real recibido), destinatarios por bloque, entregas por
+canal, motivos de omisión (`no_contact`, `throttled`…), advertencias y error. Enlace del recurso al ledger filtrado.
+También muestra el contexto recibido (ya redactado por el servidor).
+
 ## Caché y refresco
 
 Las consultas usan TanStack Query con claves `['knx', 'content', …]` (`src/api/hooks.ts`). Las mutaciones de plantillas y

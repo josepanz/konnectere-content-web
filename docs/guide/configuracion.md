@@ -111,3 +111,13 @@ hosts permitidos de `actionUrl`, storage de imágenes, tope diario máximo) vive
 
 Presupuesto de bundle: `bundle-budget.json` subió el tope de `lib (dist js)` a 82 KB gzip (antes 42.5 KB) por las pantallas y
 componentes nuevos; el remote sigue dentro de su presupuesto.
+
+## 7. Permisos del motor de reglas
+
+`content:rules.read` (ver reglas, ejecuciones, directorio y vista previa) y `content:rules.write` (crear, editar,
+eliminar, duplicar, activar y enviar pruebas). Están en `PERM` y en `permissions` del manifest; la navegación
+"Reglas" y "Ejecuciones" exige `rules.read` y `rules/new` exige `rules.write`. `platform:admin` los satisface.
+
+No hay configuración nueva en este repositorio: los topes (`RULE_RECIPIENT_SPECS_MAX`, `EVENT_CONTEXT_MAX_BYTES`,
+`RULES_MAX_PER_EVENT`, `EVENT_EMISSION_RETENTION_DAYS`…) son variables del servicio `konnectere-content` y el editor
+sólo aplica los topes fijos del contrato (20 bloques, 5 niveles de condiciones, 32 KB de contexto de ejemplo).

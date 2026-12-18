@@ -2,10 +2,53 @@
   "dist": ".",
   "entries": [
     {
-      "name": "lib (dist js)",
+      "name": "lib (dist js, sin reglas lazy)",
       "include": ["dist/**/*.js"],
-      "gzipKb": 82,
-      "brotliKb": 71
+      "gzipKb": 91.0,
+      "brotliKb": 79.5,
+      "exclude": [
+        "dist/pages/rule-*.js",
+        "dist/pages/rules-page.js",
+        "dist/pages/emission*.js",
+        "dist/api/rules-hooks.js",
+        "dist/lib/rule-*.js",
+        "dist/components/rules/action-editor.js",
+        "dist/components/rules/channels-editor.js",
+        "dist/components/rules/chip-list.js",
+        "dist/components/rules/condition-builder.js",
+        "dist/components/rules/condition-trace.js",
+        "dist/components/rules/emission-badges.js",
+        "dist/components/rules/permission-picker.js",
+        "dist/components/rules/preview-panel.js",
+        "dist/components/rules/recipients-builder.js",
+        "dist/components/rules/rule-basics.js",
+        "dist/components/rules/user-picker.js",
+        "dist/components/rules/variable-field.js"
+      ]
+    },
+    {
+      "name": "lib reglas (chunks lazy)",
+      "include": [
+        "dist/pages/rule-*.js",
+        "dist/pages/rules-page.js",
+        "dist/pages/emission*.js",
+        "dist/api/rules-hooks.js",
+        "dist/lib/rule-*.js",
+        "dist/components/rules/action-editor.js",
+        "dist/components/rules/channels-editor.js",
+        "dist/components/rules/chip-list.js",
+        "dist/components/rules/condition-builder.js",
+        "dist/components/rules/condition-trace.js",
+        "dist/components/rules/emission-badges.js",
+        "dist/components/rules/permission-picker.js",
+        "dist/components/rules/preview-panel.js",
+        "dist/components/rules/recipients-builder.js",
+        "dist/components/rules/rule-basics.js",
+        "dist/components/rules/user-picker.js",
+        "dist/components/rules/variable-field.js"
+      ],
+      "gzipKb": 35.5,
+      "brotliKb": 31.2
     },
     {
       "name": "lib entry (dist/index.js)",
@@ -17,8 +60,8 @@
       "name": "remote (dist-remote js, total)",
       "include": ["dist-remote/**/*.js"],
       "exclude": ["**/remoteEntry*.js"],
-      "gzipKb": 354.7,
-      "brotliKb": 305.8
+      "gzipKb": 360,
+      "brotliKb": 309
     },
     {
       "name": "remoteEntry",

@@ -1,4 +1,9 @@
-import { defineModule, type KonnectereModule, type NavItem } from '@konnectere/contracts';
+import {
+  defineModule,
+  type KonnectereModule,
+  type NavItem,
+  type Permission,
+} from '@konnectere/contracts';
 import { setModuleHttp } from './api/default-client';
 import { guarded } from './components/section-guard';
 import { DEFAULT_LOCALE, contentText, setLocale } from './i18n/i18n';
@@ -18,75 +23,67 @@ import { MessagesPage } from './pages/messages-page';
 import { NewTemplatePage, TemplateEditorPage } from './pages/template-editor-page';
 import { TemplatesPage } from './pages/templates-page';
 import { RequireAuth } from '@konnectere/auth-web';
+import { lazy } from 'react';
+import { lazyRoute } from './components/route-loading';
+
+// Pantallas del motor de reglas: un chunk aparte para no engordar el bundle de las secciones clásicas.
+const RulesPage = lazy(() => import('./pages/rules-page').then((m) => ({ default: m.RulesPage })));
+const NewRulePage = lazy(() =>
+  import('./pages/rule-editor-page').then((m) => ({ default: m.NewRulePage })),
+);
+const EditRulePage = lazy(() =>
+  import('./pages/rule-editor-page').then((m) => ({ default: m.EditRulePage })),
+);
+const EmissionsPage = lazy(() =>
+  import('./pages/emissions-page').then((m) => ({ default: m.EmissionsPage })),
+);
+const EmissionDetailPage = lazy(() =>
+  import('./pages/emission-detail-page').then((m) => ({ default: m.EmissionDetailPage })),
+);
+
+type NavSpec = readonly [
+  id: string,
+  key: string,
+  path: string,
+  icon: string,
+  permission: Permission,
+];
+
+const NAV_ITEMS: readonly NavSpec[] = [
+  ['content-templates', 'nav.templates', contentPaths.templates, 'file-text', PERM.templatesRead],
+  ['content-layouts', 'nav.layouts', contentPaths.layouts, 'dashboard', PERM.templatesRead],
+  ['content-messages', 'nav.messages', contentPaths.messages, 'search', PERM.messagesRead],
+  ['content-broadcast', 'nav.broadcast', contentPaths.broadcast, 'bell', PERM.notificationsSend],
+  ['content-broadcasts', 'nav.broadcasts', contentPaths.broadcasts, 'bell', PERM.broadcastsRead],
+  [
+    'content-announcements',
+    'nav.announcements',
+    contentPaths.announcements,
+    'bell',
+    PERM.announcementsRead,
+  ],
+  ['content-events', 'nav.events', contentPaths.events, 'dashboard', PERM.eventsRead],
+  ['content-rules', 'nav.rules', contentPaths.rules, 'dashboard', PERM.rulesRead],
+  ['content-emissions', 'nav.emissions', contentPaths.emissions, 'search', PERM.rulesRead],
+];
 
 /** Árbol de navegación con las etiquetas del catálogo `t` (los ids, rutas y permisos no cambian). */
 function buildNavigation(locale: string): NavItem[] {
-  const t = (key: string) => contentText(locale, key);
   return [
     {
       id: 'content',
-      label: t('nav.content'),
+      label: contentText(locale, 'nav.content'),
       path: contentPaths.templates,
       icon: 'mail',
       order: 300,
-      children: [
-        {
-          id: 'content-templates',
-          label: t('nav.templates'),
-          path: contentPaths.templates,
-          icon: 'file-text',
-          order: 1,
-          permission: PERM.templatesRead,
-        },
-        {
-          id: 'content-layouts',
-          label: t('nav.layouts'),
-          path: contentPaths.layouts,
-          icon: 'dashboard',
-          order: 2,
-          permission: PERM.templatesRead,
-        },
-        {
-          id: 'content-messages',
-          label: t('nav.messages'),
-          path: contentPaths.messages,
-          icon: 'search',
-          order: 3,
-          permission: PERM.messagesRead,
-        },
-        {
-          id: 'content-broadcast',
-          label: t('nav.broadcast'),
-          path: contentPaths.broadcast,
-          icon: 'bell',
-          order: 4,
-          permission: PERM.notificationsSend,
-        },
-        {
-          id: 'content-broadcasts',
-          label: t('nav.broadcasts'),
-          path: contentPaths.broadcasts,
-          icon: 'bell',
-          order: 5,
-          permission: PERM.broadcastsRead,
-        },
-        {
-          id: 'content-announcements',
-          label: t('nav.announcements'),
-          path: contentPaths.announcements,
-          icon: 'bell',
-          order: 6,
-          permission: PERM.announcementsRead,
-        },
-        {
-          id: 'content-events',
-          label: t('nav.events'),
-          path: contentPaths.events,
-          icon: 'dashboard',
-          order: 7,
-          permission: PERM.eventsRead,
-        },
-      ],
+      children: NAV_ITEMS.map(([id, key, path, icon, permission], index) => ({
+        id,
+        label: contentText(locale, key),
+        path,
+        icon,
+        order: index + 1,
+        permission,
+      })),
     },
   ];
 }
@@ -137,6 +134,14 @@ export const contentModule: KonnectereModule = defineModule({
         element: guarded(PERM.announcementsRead, <AnnouncementDetailPage />),
       },
       { path: 'events', element: guarded(PERM.eventsRead, <EventsPage />) },
+      { path: 'rules', element: guarded(PERM.rulesRead, lazyRoute(<RulesPage />)) },
+      { path: 'rules/new', element: guarded(PERM.rulesWrite, lazyRoute(<NewRulePage />)) },
+      { path: 'rules/:id', element: guarded(PERM.rulesRead, lazyRoute(<EditRulePage />)) },
+      { path: 'emissions', element: guarded(PERM.rulesRead, lazyRoute(<EmissionsPage />)) },
+      {
+        path: 'emissions/:id',
+        element: guarded(PERM.rulesRead, lazyRoute(<EmissionDetailPage />)),
+      },
       {
         path: 'preferences',
         element: (

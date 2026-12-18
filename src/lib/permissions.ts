@@ -13,6 +13,8 @@ export const PERM = {
   announcementsWrite: 'content:announcements.write',
   eventsRead: 'content:events.read',
   eventsWrite: 'content:events.write',
+  rulesRead: 'content:rules.read',
+  rulesWrite: 'content:rules.write',
 } as const satisfies Record<string, Permission>;
 
 export const ALL_PERMISSIONS: readonly Permission[] = Object.values(PERM);

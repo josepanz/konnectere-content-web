@@ -2,6 +2,8 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { mxHandlers } from './bff-mx';
 import { resetMx } from './bff-mx-data';
+import { rulesHandlers } from './bff-rules';
+import { resetRx } from './bff-rules-data';
 import type { Layout, MessageDetail, MessageSummary, Template } from '../api/types';
 
 export const BASE = '/api/content/v1';
@@ -136,6 +138,7 @@ export function seed(): void {
 export function resetBff(): void {
   seed();
   resetMx();
+  resetRx();
 }
 seed();
 
@@ -374,4 +377,4 @@ export const handlers = [
   }),
 ];
 
-export const server = setupServer(...handlers, ...mxHandlers());
+export const server = setupServer(...handlers, ...mxHandlers(), ...rulesHandlers());
