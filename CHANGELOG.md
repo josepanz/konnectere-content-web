@@ -1,3 +1,9 @@
+## [1.5.1](https://github.com/josepanz/konnectere-content-web/compare/v1.5.0...v1.5.1) (2026-12-22)
+
+### Bug Fixes
+
+* **api:** lee el token CSRF de los fetch directos con readCsrfToken ([26a9afa](https://github.com/josepanz/konnectere-content-web/commit/26a9afa385a7622e68c7cc2ef798dfceb183b8be))
+
 ## [1.5.1-next.1](https://github.com/josepanz/konnectere-content-web/compare/v1.5.0...v1.5.1-next.1) (2026-12-22)
 
 ### Bug Fixes
