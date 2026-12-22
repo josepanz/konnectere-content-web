@@ -60,8 +60,8 @@
       "name": "remote (dist-remote js, total)",
       "include": ["dist-remote/**/*.js"],
       "exclude": ["**/remoteEntry*.js"],
-      "gzipKb": 360,
-      "brotliKb": 309
+      "gzipKb": 364,
+      "brotliKb": 313
     },
     {
       "name": "remoteEntry",

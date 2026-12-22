@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createContentClient } from './client';
 import { BASE, callsTo, server } from '../test/bff';
 import { makeBroadcast, mx, STORAGE } from '../test/bff-mx-data';
@@ -43,6 +43,34 @@ describe('cliente de mensajería', () => {
     const report = await client().broadcasts.validateCsv('UNIT', 'unit\na');
     expect(report.valid).toBe(1);
     expect(mx.csvBodies[0]).toEqual({ contentType: 'text/csv', text: 'unit\na', type: 'UNIT' });
+  });
+
+  it('el CSV manda el token CSRF __Host- con el prefijo de COOKIE_PREFIX', async () => {
+    mx.csv = {
+      type: 'UNIT',
+      total: 1,
+      valid: 1,
+      duplicates: 0,
+      invalidCount: 0,
+      invalid: [],
+      selectors: [{ unit: 'a' }],
+    };
+    const runtime = window as Window & { __KNX_ENV__?: Record<string, unknown> };
+    runtime.__KNX_ENV__ = { COOKIE_PREFIX: 'acme' };
+    // jsdom no acepta cookies `__Host-` (exigen Secure): se simula lo que vería el navegador.
+    const cookies = vi
+      .spyOn(document, 'cookie', 'get')
+      .mockReturnValue('knx_csrf=otro; acme_csrf=plano; __Host-acme_csrf=tok-host');
+    const spy = vi.spyOn(globalThis, 'fetch');
+    try {
+      await client().broadcasts.validateCsv('UNIT', 'unit\na');
+      const headers = new Headers(spy.mock.calls.at(-1)?.[1]?.headers);
+      expect(headers.get('X-CSRF-Token')).toBe('tok-host');
+    } finally {
+      delete runtime.__KNX_ENV__;
+      cookies.mockRestore();
+      spy.mockRestore();
+    }
   });
 
   it('un CSV rechazado lanza ProblemError con el estado', async () => {

@@ -12,7 +12,8 @@
 
 MFE de administración del servicio de **comunicaciones** de Konnectere. Su BFF es el propio servicio de contenido
 ([`konnectere-content`](https://github.com/josepanz/konnectere-content), `/api/content/v1`, puerto 3004): sesión por cookie
-httpOnly `knx_sid` y `X-CSRF-Token` en las mutaciones (lo resuelve `createFetchHttpClient` del contrato). Decisión de diseño:
+httpOnly `<prefijo>_sid` y `X-CSRF-Token` en las mutaciones, tomado de `__Host-<prefijo>_csrf` (prefijo `COOKIE_PREFIX` del
+shell; lo resuelven `createFetchHttpClient` y, en los `fetch` directos como el CSV, `readCsrfToken()` del contrato). Decisión de diseño:
 [ADR 0010](https://github.com/josepanz/konnectere-platform/blob/master/docs/adr/0010-servicio-de-contenido-y-notificaciones.md).
 
 ## Documentación técnica
