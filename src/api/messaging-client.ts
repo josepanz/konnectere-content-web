@@ -1,8 +1,8 @@
 import {
-  CSRF_COOKIE,
   CSRF_HEADER,
   ProblemError,
   problemFromResponse,
+  readCsrfToken,
   type HttpClient,
 } from '@konnectere/contracts';
 import type {
@@ -39,12 +39,6 @@ function clean(query: object | undefined): Record<string, string | number> {
 }
 
 const ifMatch = (version: number) => ({ headers: { 'If-Match': `"${String(version)}"` } });
-
-function readCookie(name: string): string | undefined {
-  if (typeof document === 'undefined') return undefined;
-  const match = document.cookie.split('; ').find((part) => part.startsWith(`${name}=`));
-  return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
-}
 
 /** Lanza un `ProblemError` con el problem+json de una respuesta no 2xx hecha con `fetch` directo. */
 async function failWith(response: Response): Promise<never> {
@@ -110,8 +104,9 @@ export interface MessagingClient {
 const enc = encodeURIComponent;
 const adminPath = (base: string, id: string) => `/admin/${base}/${enc(id)}`;
 
+/** Header CSRF para los `fetch` directos: `__Host-<prefijo>_csrf` o `<prefijo>_csrf` (prefijo de `COOKIE_PREFIX`). */
 function csrfHeaders(): Record<string, string> {
-  const token = readCookie(CSRF_COOKIE);
+  const token = readCsrfToken();
   return token ? { [CSRF_HEADER]: token } : {};
 }
 
