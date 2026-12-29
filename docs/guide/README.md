@@ -35,4 +35,4 @@ Para evitar confusiones con otros repos del ecosistema, estas piezas **no** exis
   en los tests (`src/test/bff.ts`).
 - No hay tests end-to-end con Playwright. La suite es Vitest + Testing Library + MSW (ver [implementacion.md](./implementacion.md)).
 - No hay `MF_ENABLED` ni `registerRemotes`: son responsabilidad del shell. Ver la guía del shell en
-  [konnectere-shell, rama develop](https://github.com/josepanz/konnectere-shell/tree/develop/docs/guide).
+  [konnectere-shell, rama develop](https://github.com/konnectere/konnectere-shell/tree/develop/docs/guide).

@@ -1,20 +1,20 @@
 # konnectere-content-web
 
-[![CI](https://github.com/josepanz/konnectere-content-web/actions/workflows/ci.yml/badge.svg)](https://github.com/josepanz/konnectere-content-web/actions/workflows/ci.yml)
-[![Release](https://github.com/josepanz/konnectere-content-web/actions/workflows/release.yml/badge.svg)](https://github.com/josepanz/konnectere-content-web/actions/workflows/release.yml)
+[![CI](https://github.com/konnectere/konnectere-content-web/actions/workflows/ci.yml/badge.svg)](https://github.com/konnectere/konnectere-content-web/actions/workflows/ci.yml)
+[![Release](https://github.com/konnectere/konnectere-content-web/actions/workflows/release.yml/badge.svg)](https://github.com/konnectere/konnectere-content-web/actions/workflows/release.yml)
 ![node](https://img.shields.io/badge/node-%3E%3D24-339933)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 > **English (short):** admin micro frontend of the Konnectere platform for the communications service
 > (`konnectere-content`): message templates (editor, variables, sandboxed preview, version history), per-brand email
 > layouts, the delivery ledger and manual broadcasts. Private package published to GitHub Packages as
-> `@josepanz/konnectere-content-web`, consumed through the pnpm alias `@konnectere/content-web`.
+> `@konnectere/konnectere-content-web`, consumed through the pnpm alias `@konnectere/content-web`.
 
 MFE de administración del servicio de **comunicaciones** de Konnectere. Su BFF es el propio servicio de contenido
-([`konnectere-content`](https://github.com/josepanz/konnectere-content), `/api/content/v1`, puerto 3004): sesión por cookie
+([`konnectere-content`](https://github.com/konnectere/konnectere-content), `/api/content/v1`, puerto 3004): sesión por cookie
 httpOnly `<prefijo>_sid` y `X-CSRF-Token` en las mutaciones, tomado de `__Host-<prefijo>_csrf` (prefijo `COOKIE_PREFIX` del
 shell; lo resuelven `createFetchHttpClient` y, en los `fetch` directos como el CSV, `readCsrfToken()` del contrato). Decisión de diseño:
-[ADR 0010](https://github.com/josepanz/konnectere-platform/blob/master/docs/adr/0010-servicio-de-contenido-y-notificaciones.md).
+[ADR 0010](https://github.com/konnectere/konnectere-platform/blob/master/docs/adr/0010-servicio-de-contenido-y-notificaciones.md).
 
 ## Documentación técnica
 
@@ -25,11 +25,11 @@ shell; lo resuelven `createFetchHttpClient` y, en los `fetch` directos como el C
 
 ## Instalación
 
-Paquete **privado** (GitHub Packages, ver [ADR 0006](https://github.com/josepanz/konnectere-platform/blob/master/docs/adr/0006-scope-npm-alias.md)).
+Paquete **privado** (GitHub Packages, ver [ADR 0006](https://github.com/konnectere/konnectere-platform/blob/master/docs/adr/0006-scope-npm-alias.md)).
 `.npmrc` del consumidor (sólo el registro del scope; **el token nunca va en el repo ni en disco**):
 
 ```ini
-@josepanz:registry=https://npm.pkg.github.com
+@konnectere:registry=https://npm.pkg.github.com
 ```
 
 Token `read:packages` por variable de entorno al instalar (el nombre lleva `//`, por eso se usa `env`):
@@ -41,10 +41,10 @@ env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
 ```json
 {
   "dependencies": {
-    "@konnectere/content-web": "npm:@josepanz/konnectere-content-web@^1.0.0",
-    "@konnectere/auth-web": "npm:@josepanz/konnectere-auth-web@^1.1.0",
-    "@konnectere/contracts": "npm:@josepanz/konnectere-contracts@^1.3.1",
-    "@konnectere/ui": "npm:@josepanz/konnectere-ui@^1.1.0",
+    "@konnectere/content-web": "npm:@konnectere/konnectere-content-web@^1.0.0",
+    "@konnectere/auth-web": "npm:@konnectere/konnectere-auth-web@^1.1.0",
+    "@konnectere/contracts": "npm:@konnectere/konnectere-contracts@^1.3.1",
+    "@konnectere/ui": "npm:@konnectere/konnectere-ui@^1.1.0",
     "@tanstack/react-query": "^5.0.0",
     "@tanstack/react-table": "^9.3.0",
     "react": "^19.2.0",
