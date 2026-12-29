@@ -16,7 +16,7 @@ Sólo pnpm: no hay `package-lock` de npm ni de yarn en el repositorio.
 
 ## 2. Instalar dependencias
 
-El paquete `@josepanz/konnectere-*` es privado. Para instalar, el token entra por variable de entorno, nunca por archivo:
+El paquete `@konnectere/konnectere-*` es privado. Para instalar, el token entra por variable de entorno, nunca por archivo:
 
 ```bash
 env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
@@ -101,7 +101,7 @@ Es la forma por defecto. El shell declara el paquete con alias pnpm y lo importa
 ```json
 {
   "dependencies": {
-    "@konnectere/content-web": "npm:@josepanz/konnectere-content-web@^1.0.0"
+    "@konnectere/content-web": "npm:@konnectere/konnectere-content-web@^1.0.0"
   }
 }
 ```
@@ -137,7 +137,7 @@ pnpm build:remote   # dist-remote/remoteEntry.js
 
 La activación (`MF_ENABLED`) y el registro del remote (`registerRemotes`) son **del shell**. Este repositorio no contiene
 esos nombres. Ver la guía del shell:
-[konnectere-shell, rama develop](https://github.com/josepanz/konnectere-shell/tree/develop/docs/guide).
+[konnectere-shell, rama develop](https://github.com/konnectere/konnectere-shell/tree/develop/docs/guide).
 
 El fallback ante un remote que no carga no está definido en este repositorio: lo decide el shell. El diagrama de la
 sección 7.2 muestra el flujo esperado con fallback al módulo build-time.

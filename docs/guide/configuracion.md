@@ -99,7 +99,7 @@ El paquete es privado (GitHub Packages). El token de lectura va por variable de 
 env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" pnpm install
 ```
 
-El `.npmrc` del repositorio sólo fija el registro del scope: `@josepanz:registry=https://npm.pkg.github.com`.
+El `.npmrc` del repositorio sólo fija el registro del scope: `@konnectere:registry=https://npm.pkg.github.com`.
 
 ## 6. Permisos de mensajería avanzada
 
